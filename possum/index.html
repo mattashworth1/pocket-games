@@ -1,0 +1,2128 @@
+<!doctype html>
+<html lang="en" data-theme="meadow">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f3efe6">
+<title>Playing Possum</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='15' cy='17' r='11' fill='%233b3946'/%3E%3Ccircle cx='49' cy='17' r='11' fill='%233b3946'/%3E%3Cpath d='M32 60C21 57 6 45 7 29 8 16 20 9.5 32 9.5S56 16 57 29C58 45 43 57 32 60Z' fill='%23fbf8f2' stroke='%235d5a68' stroke-width='2'/%3E%3Ccircle cx='22' cy='34' r='5' fill='%231d1b25'/%3E%3Ccircle cx='42' cy='34' r='5' fill='%231d1b25'/%3E%3Ccircle cx='32' cy='54' r='4.5' fill='%23ee7f9d'/%3E%3C/svg%3E">
+<style>
+/* ===== Base ===== */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,p,ul{margin:0}
+.fun{font-family:ui-rounded,"Arial Rounded MT Bold","Nunito","Baloo 2","Trebuchet MS",system-ui,sans-serif}
+
+/* ===== Themes (area colors are set from the script) ===== */
+:root,[data-theme="meadow"]{--bg:#f3efe6;--ink:#2a2933;--muted:#6f6c7a;--card:#fffdf8;--chip:#ebe6da;--off:#c9c4b8;--line:#2a2933;--grid:rgba(42,41,51,.17);--accent:#2f7d57;--accent-ink:#fff;--accent-lip:#1f5a3d;--lip:rgba(42,41,51,.16);--xmark:rgba(42,41,51,.62);--danger:#d8372f;--ring:#2a2933;--gold:#e9a23b}
+[data-theme="night"]{--bg:#12141c;--ink:#eeecf5;--muted:#a09db0;--card:#1f2230;--chip:#2b2f40;--off:#4a4e62;--line:#07080c;--grid:rgba(0,0,0,.28);--accent:#86d6a2;--accent-ink:#0f2418;--accent-lip:#4f9c6b;--lip:rgba(0,0,0,.45);--xmark:rgba(255,255,255,.72);--danger:#ff6b61;--ring:#07080c;--gold:#f2c063}
+[data-theme="bold"]{--bg:#ffffff;--ink:#111114;--muted:#55555f;--card:#f3f3f6;--chip:#e6e6ec;--off:#b9b9c4;--line:#000;--grid:rgba(0,0,0,.2);--accent:#1b1b22;--accent-ink:#fff;--accent-lip:#000;--lip:rgba(0,0,0,.22);--xmark:rgba(0,0,0,.68);--danger:#e0211b;--ring:#000;--gold:#e9a23b}
+
+/* ===== Page layout: one column, nothing scrolls ===== */
+#app{position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;max-width:520px;display:flex;flex-direction:column;padding:calc(6px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom))}
+.top{flex:none;height:46px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:8px}
+.brand h1{font-size:clamp(17px,5.3vw,22px);font-weight:800;letter-spacing:-.3px;white-space:nowrap}
+.logo{width:36px;height:36px}
+.top-right{display:flex;align-items:center;gap:6px}
+.clock{font-variant-numeric:tabular-nums;font-weight:700;color:var(--muted);min-width:38px;text-align:right}
+.icon-btn{width:46px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--card);box-shadow:0 3px 0 var(--lip)}
+.icon-btn svg{width:24px;height:24px}
+.status{flex:none;height:30px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 3px;font-size:14px;font-weight:700;color:var(--muted)}
+.status .left{display:flex;align-items:center;gap:8px;min-width:0}
+.lvl{background:var(--accent);color:var(--accent-ink);border-radius:99px;padding:3px 11px;font-size:13.5px;font-weight:800;white-space:nowrap}
+.found{display:flex;align-items:center;gap:5px;color:var(--ink);white-space:nowrap}
+.found svg{width:20px;height:20px}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:2px}
+/* The space above the board: a top row (how many colors are left, and the Helper button), then the opossum family:
+   one opossum per color. Still to place: hanging from the branch by its tail. Placed: sitting up on the branch. */
+.perch{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;max-width:100%}
+.perch-bar{flex:none;height:50px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.perch-count{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap}
+.perch-count b{color:var(--ink);font-size:17px;font-weight:800}
+.flash-btn{height:44px;padding:0 15px 0 12px;border-radius:99px;background:var(--card);color:var(--muted);box-shadow:0 3px 0 var(--lip);display:inline-flex;align-items:center;gap:6px;font-size:14.5px;font-weight:800;white-space:nowrap;transition:background .15s,color .15s}
+.flash-btn svg{width:19px;height:19px;flex:none}
+.flash-btn[data-level="1"]{background:#ffd6cf;color:#8a1c12;box-shadow:0 3px 0 #e2a196}
+.flash-btn[data-level="2"]{background:#ffd400;color:#2a2933;box-shadow:0 3px 0 #b39500}
+.flash-btn:active{transform:translateY(2px);box-shadow:none}
+.family{flex:1;min-height:0;width:100%;display:block;overflow:visible}
+.family .pz{cursor:pointer}
+.family .pz .sit{display:none}
+.family .pz.perched .sit{display:inline}
+.family .pz.perched .hang{display:none}
+.family .pz .eyes-dead{display:none}
+.family .pz.dead .eyes-dead{display:inline}
+.family .pz.dead .eyes-happy{display:none}
+/* Hanging: it swings from where its tail leaves the branch; arms and head follow a beat late; now and then a blink. */
+.family .swing,.family .fall,.family .sit-move{transform-box:view-box;transform-origin:0 0}
+.family .swing{animation:fam-swing 2.8s ease-in-out infinite alternate;animation-delay:calc(var(--d,0s) * -1)}
+.family .arm,.family .head{transform-box:fill-box;animation:fam-dangle 2.8s ease-in-out infinite alternate;animation-delay:calc(var(--d,0s) * -1 - 4.2s)}
+.family .arm.l{transform-origin:88% 6%}
+.family .arm.r{transform-origin:12% 6%}
+.family .head{transform-origin:50% 0;animation-name:fam-nod}
+.family .lid{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);animation:fam-blink 4.4s linear infinite;animation-delay:calc(var(--d,0s) * -1.7)}
+/* Picked up again: it slips off the branch and swings to a stop. */
+.family .pz.drop .fall{animation:fam-drop 1.9s linear}
+/* Home: it flips up over the branch, lands with a squash, and a heart floats up. Playing dead: it keels over. */
+.family .sit-move{transition:transform .3s}
+.family .pz.dead .sit-move{transform:rotate(-18deg)}
+.family .pz.pop .sit-move{animation:fam-flip .9s linear}
+.family .pz .heart{opacity:0;transform-box:fill-box;transform-origin:50% 50%}
+.family .pz.pop .heart{animation:fam-heart 1s ease-out .5s}
+.family .pz.pop .wag{animation:fam-wag .9s ease-in-out}
+/* All home: everyone jumps, a wave along the branch; legs stretch on the push-off, the tail swishes behind. */
+.perch.party .family .sit-move{animation:fam-wave 2.6s linear infinite;animation-delay:calc(var(--jf,0) * .45s)}
+.perch.party .family .sit{transform-box:view-box;transform-origin:0 -15px;animation:fam-flipall 2.6s linear infinite}
+.perch.party .family .row{animation:fam-dip 2.6s linear infinite}
+.perch.party .family .pz .heart{animation:fam-heart2 2.6s ease-out infinite}
+.family .leg{transform-box:fill-box;transform-origin:50% 36%}
+.family .wag{transform-box:view-box;transform-origin:2px -3px}
+.perch.party .family .leg{animation:fam-kick2 2.6s linear infinite;animation-delay:calc(var(--jf,0) * .45s)}
+.perch.party .family .wag{animation:fam-wag2 2.6s ease-in-out infinite;animation-delay:calc(var(--jf,0) * .45s)}
+/* the party, one 2.6 s round: a wave of jumps (first 35%), then everyone backflips together and the branch bounces */
+@keyframes fam-wave{0%{transform:translateY(0px) scale(1,1);animation-timing-function:ease-out}3.5%{transform:translateY(0px) scale(1.12,.85);animation-timing-function:cubic-bezier(.15,.6,.35,1)}12%{transform:translateY(-13px) scale(.94,1.08);animation-timing-function:ease-in-out}16%{transform:translateY(-15px) scale(1,1);animation-timing-function:cubic-bezier(.55,0,.85,.4)}20.5%{transform:translateY(0px) scale(.95,1.07);animation-timing-function:ease-out}23%{transform:translateY(0px) scale(1.15,.83);animation-timing-function:ease-in-out}27%{transform:translateY(0px) scale(.97,1.04);animation-timing-function:ease-in-out}31%,100%{transform:translateY(0px) scale(1,1)}}
+@keyframes fam-kick2{0%,3.5%{transform:scaleY(1)}8%{transform:scaleY(1.5)}12%{transform:scaleY(1.4)}16%{transform:scaleY(1.1)}19.5%{transform:scaleY(1.4)}21%,100%{transform:scaleY(1)}}
+@keyframes fam-wag2{0%,100%{transform:rotate(0deg)}7%{transform:rotate(-8deg)}14%{transform:rotate(16deg)}22%{transform:rotate(-12deg)}28%{transform:rotate(5deg)}34%{transform:rotate(0deg)}70%{transform:rotate(-20deg)}80%{transform:rotate(14deg)}90%{transform:rotate(-6deg)}}
+@keyframes fam-flipall{0%,54%{transform:translateY(0px) rotate(0deg) scale(1,1);animation-timing-function:ease-out}58%{transform:translateY(2px) rotate(0deg) scale(1.1,.88);animation-timing-function:cubic-bezier(.2,.7,.4,1)}66%{transform:translateY(-17px) rotate(-150deg) scale(.95,1.05);animation-timing-function:linear}74%{transform:translateY(-20px) rotate(-260deg) scale(1,1);animation-timing-function:cubic-bezier(.5,0,.9,.5)}82%{transform:translateY(0px) rotate(-360deg) scale(1,1);animation-timing-function:ease-out}86%{transform:translateY(1px) rotate(-360deg) scale(1.15,.84);animation-timing-function:ease-in-out}92%{transform:translateY(0px) rotate(-360deg) scale(.96,1.04);animation-timing-function:ease-in-out}100%{transform:translateY(0px) rotate(-360deg) scale(1,1)}}
+@keyframes fam-dip{0%,81%{transform:translateY(0px)}84.5%{transform:translateY(2.4px)}88.5%{transform:translateY(-1.1px)}92.5%{transform:translateY(.5px)}96%,100%{transform:translateY(0px)}}
+@keyframes fam-heart2{0%,83%{opacity:0;transform:translateY(0) scale(.5)}88%{opacity:1;transform:translateY(-6px) scale(1.1)}100%{opacity:0;transform:translateY(-34px) scale(1)}}
+@keyframes fam-kick{0%,10%{transform:scaleY(1)}22%{transform:scaleY(1.5)}34%{transform:scaleY(1.4)}46%{transform:scaleY(1.1)}55%{transform:scaleY(1.4)}60%,100%{transform:scaleY(1)}}
+@keyframes fam-wag{0%,100%{transform:rotate(0deg)}20%{transform:rotate(-8deg)}40%{transform:rotate(16deg)}62%{transform:rotate(-12deg)}80%{transform:rotate(5deg)}}
+@keyframes fam-swing{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes fam-dangle{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes fam-nod{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes fam-blink{0%,93%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
+@keyframes fam-drop{0%{transform:rotate(62deg);animation-timing-function:cubic-bezier(.45,0,.55,1)}22%{transform:rotate(-30deg);animation-timing-function:cubic-bezier(.45,0,.55,1)}42%{transform:rotate(17deg);animation-timing-function:cubic-bezier(.45,0,.55,1)}62%{transform:rotate(-8deg);animation-timing-function:cubic-bezier(.45,0,.55,1)}82%{transform:rotate(3deg);animation-timing-function:ease-in-out}100%{transform:rotate(0deg)}}
+@keyframes fam-flip{0%{transform:rotate(-180deg) translateY(-15px) scale(1,1);animation-timing-function:ease-in-out}13%{transform:rotate(-197deg) translateY(-14px) scale(1,1);animation-timing-function:cubic-bezier(.5,0,.3,1)}52%{transform:rotate(12deg) translateY(-2px) scale(.94,1.08);animation-timing-function:cubic-bezier(.3,0,.6,1)}62%{transform:rotate(0deg) translateY(0px) scale(1.16,.82);animation-timing-function:ease-out}75%{transform:rotate(-3deg) translateY(0px) scale(.95,1.06);animation-timing-function:ease-in-out}88%{transform:rotate(1deg) translateY(0px) scale(1.02,.98);animation-timing-function:ease-in-out}100%{transform:rotate(0deg) translateY(0px) scale(1,1)}}
+@keyframes fam-heart{0%{opacity:0;transform:translateY(0) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translateY(-34px) scale(1.15)}}
+@keyframes fam-jump{0%{transform:translateY(0px) scale(1,1);animation-timing-function:ease-out}10%{transform:translateY(0px) scale(1.12,.85);animation-timing-function:cubic-bezier(.15,.6,.35,1)}34%{transform:translateY(-13px) scale(.94,1.08);animation-timing-function:ease-in-out}46%{transform:translateY(-15px) scale(1,1);animation-timing-function:cubic-bezier(.55,0,.85,.4)}58%{transform:translateY(0px) scale(.95,1.07);animation-timing-function:ease-out}65%{transform:translateY(0px) scale(1.15,.83);animation-timing-function:ease-in-out}76%{transform:translateY(0px) scale(.97,1.04);animation-timing-function:ease-in-out}86%,100%{transform:translateY(0px) scale(1,1)}}
+
+/* ===== Board ===== */
+.wrap{position:relative;flex:none;filter:drop-shadow(0 4px 0 var(--lip))}
+.board{position:absolute;inset:0;display:grid;border-radius:10px;overflow:hidden;touch-action:none;cursor:pointer}
+.cell{position:relative;box-shadow:inset 0 0 0 .5px var(--grid)}
+.cell::before{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .15s;pointer-events:none}
+.mk{position:absolute;pointer-events:none;z-index:1}
+.mk.p{inset:4%;width:92%;height:92%;animation:pop .24s cubic-bezier(.3,1.7,.5,1)}
+.mk.x{inset:21%;width:58%;height:58%;color:var(--xmark);animation:scribble .16s ease-out}
+.mk.x.auto{opacity:.6}
+.cell.clash::after{content:"";position:absolute;inset:5%;border-radius:50%;background:var(--danger);opacity:.85;pointer-events:none}
+/* an opossum that was on the board from the start wears a little pin */
+.cell.given::after{content:"";position:absolute;right:5%;top:5%;width:24%;height:24%;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1.5px #fff,0 1px 2px rgba(0,0,0,.4);z-index:2;pointer-events:none}
+.cell.nope .mk{animation:nope .3s}
+.lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.lines path,.lines rect{fill:none;stroke:var(--line);vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.making{position:absolute;inset:0;display:grid;place-items:center;border-radius:10px;background:var(--bg);opacity:.88;font-weight:800;font-size:17px}
+/* a hint dims everything except the squares it is talking about */
+.board.hinting .cell:not(.hc):not(.ht)::before{opacity:.3}
+.cell.ht{z-index:2}
+.cell.ht::after{content:"";position:absolute;inset:8%;width:auto;height:auto;border-radius:24%;background:none;opacity:1;box-shadow:0 0 0 2.5px #fff,0 0 0 5px var(--ring);animation:pulse .65s ease-in-out infinite alternate;pointer-events:none;z-index:2}
+.board.won .mk.p{z-index:3;animation:win-boing .85s linear both;animation-delay:var(--d,0ms)}
+.board.won .cell::before{content:"";position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:2;animation:win-glow .9s ease-out both;animation-delay:var(--d,0ms)}
+@keyframes win-glow{0%{opacity:0}28%{opacity:.6}100%{opacity:0}}
+@keyframes win-boing{0%{transform:translateY(0) rotate(0deg) scale(1,1);animation-timing-function:ease-out}16%{transform:translateY(6%) rotate(0deg) scale(1.16,.84);animation-timing-function:cubic-bezier(.2,.7,.4,1)}48%{transform:translateY(-48%) rotate(200deg) scale(.94,1.08);animation-timing-function:cubic-bezier(.5,0,.9,.5)}74%{transform:translateY(0) rotate(360deg) scale(1.14,.86);animation-timing-function:ease-out}87%{transform:translateY(-6%) rotate(360deg) scale(.96,1.05);animation-timing-function:ease-in-out}100%{transform:translateY(0) rotate(360deg) scale(1,1)}}
+
+/* ===== Message line and the four big buttons ===== */
+.note{flex:none;min-height:58px;display:flex;align-items:center;gap:10px;padding:6px 3px}
+.note p{flex:1;font-size:15.5px;line-height:1.28;font-weight:600}
+.note p.soft{color:var(--muted);font-weight:500}
+.note-btn{flex:none;height:46px;min-width:76px;padding:0 16px;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:800;box-shadow:0 3px 0 var(--accent-lip)}
+.bar{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1.5fr;gap:6px;padding-bottom:3px}
+.bar-btn{height:62px;border-radius:17px;background:var(--card);box-shadow:0 3px 0 var(--lip);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:700;transition:transform .08s}
+.bar-btn svg{width:25px;height:25px}
+.bar-btn.main{background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:800;box-shadow:0 3px 0 var(--accent-lip)}
+.bar-btn:active,.note-btn:active,.pill:active,.chip:active,.icon-btn:active{transform:translateY(2px);box-shadow:none}
+.bar-btn:disabled{opacity:.38}
+
+/* ===== Solved card (sits over the buttons, the board stays in view) ===== */
+.win{position:absolute;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));background:var(--card);border-radius:24px;box-shadow:0 12px 44px rgba(0,0,0,.32);padding:12px 14px 14px;animation:rise .4s cubic-bezier(.2,1.4,.4,1);z-index:5}
+.win-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.win-top svg{width:60px;height:76px;flex:none;transform-origin:50% 8%;animation:swing 1.6s ease-in-out infinite alternate}
+.win-top div{flex:1;min-width:0}
+.win-top small{display:block;font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.win-top h2{font-size:23px;font-weight:800;line-height:1.1;margin:1px 0 3px}
+.win-top p{font-size:14px;font-weight:600;color:var(--muted);line-height:1.25}
+.win-top{position:relative}
+.win-top h2{transform-origin:20% 60%;animation:tada .75s cubic-bezier(.2,1.5,.4,1) .12s both}
+.win-top .spark{position:absolute;width:17px;height:17px;color:#ffc400;transform-origin:50% 50%;animation:twinkle 1.5s ease-in-out infinite}
+.win-top .spark.s1{left:-4px;top:30px}
+.win-top .spark.s2{left:50px;top:-2px;width:14px;height:14px;animation-delay:.5s}
+.win-top .spark.s3{left:47px;top:62px;width:12px;height:12px;animation-delay:1s}
+.burst{position:fixed;left:0;right:0;top:50%;margin-top:-.62em;z-index:13;display:flex;justify-content:center;pointer-events:none;font-size:clamp(46px,15vw,84px);font-weight:900;letter-spacing:.01em;color:#ffd95e;-webkit-text-stroke:3px #2a2933;paint-order:stroke fill;text-shadow:0 7px 0 rgba(42,41,51,.28);animation:burst-out 1.5s ease-in both}
+.burst span{display:inline-block;animation:burst-in .62s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--k,0) * 55ms)}
+@keyframes burst-in{0%{transform:translateY(50px) scale(.2) rotate(-24deg);opacity:0}55%{transform:translateY(-16px) scale(1.25) rotate(7deg);opacity:1}78%{transform:translateY(4px) scale(.95) rotate(-3deg)}100%{transform:none;opacity:1}}
+@keyframes burst-out{0%,72%{transform:none;opacity:1}100%{transform:translateY(-70px) scale(.8);opacity:0}}
+.win-top .win-hero{width:54px;height:100px;flex:none;overflow:visible;animation:none}
+.win-hero .rays{transform-box:view-box;transform-origin:0 -18px;animation:win-spin 9s linear infinite}
+.win-hero .sit-move{transform-box:view-box;transform-origin:0 0;animation:fam-jump 1.1s linear infinite}
+.win-hero .leg{transform-box:fill-box;transform-origin:50% 36%;animation:fam-kick 1.1s linear infinite}
+.win-hero .wag{transform-box:view-box;transform-origin:2px -3px;animation:fam-wag 1.1s ease-in-out infinite}
+.win-hero .wave{transform-box:fill-box;animation:win-wave .42s ease-in-out infinite alternate}
+.win-hero .wave.l{transform-origin:88% 92%}
+.win-hero .wave.r{transform-origin:12% 92%;animation-delay:-.21s}
+.win-hero .eyes-dead,.win-hero .heart{display:none}
+@keyframes win-wave{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes win-spin{to{transform:rotate(360deg)}}
+.win-chips span{animation:chip-pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.win-chips span:nth-child(1){animation-delay:.25s}.win-chips span:nth-child(2){animation-delay:.33s}.win-chips span:nth-child(3){animation-delay:.41s}.win-chips span:nth-child(4){animation-delay:.49s}.win-chips span:nth-child(5){animation-delay:.57s}.win-chips span:nth-child(6){animation-delay:.65s}
+@keyframes chip-pop{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
+.perch-count .clashing{color:var(--danger);font-weight:800}
+.win-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.win-chips span{font-size:12.5px;font-weight:800;line-height:1;padding:5px 9px;border-radius:99px;background:var(--chip);color:var(--ink);white-space:nowrap}
+.win-chips span.gold{background:#ffd95e;color:#3a2c00}
+.win-chips span.hot{background:#ffd6cf;color:#8a1c12}
+.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:14}
+@keyframes tada{0%{transform:scale(.5) rotate(-7deg);opacity:0}55%{transform:scale(1.1) rotate(2deg);opacity:1}75%{transform:scale(.97) rotate(-1deg)}100%{transform:none}}
+@keyframes twinkle{0%,100%{transform:scale(.3) rotate(0deg);opacity:.15}50%{transform:scale(1) rotate(45deg);opacity:1}}
+.x-btn{width:44px;height:44px;border-radius:50%;background:var(--chip);font-size:20px;font-weight:700;align-self:flex-start;flex:none}
+.win-go{display:flex;gap:7px}
+.win-go .pill.big{flex:1}
+.skip{width:54px;height:54px;border-radius:16px;background:var(--chip);font-weight:800;font-size:16px;box-shadow:0 3px 0 var(--lip)}
+
+/* ===== Panels: settings, how-to and the "leave this puzzle?" question ===== */
+.veil{position:fixed;inset:0;z-index:20;background:rgba(12,12,22,.5);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+.veil.mid{align-items:center;padding:16px}
+.card{width:100%;max-width:520px;max-height:96%;overflow:auto;background:var(--card);color:var(--ink);border-radius:24px 24px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));animation:rise .25s ease-out}
+.veil.mid .card{max-width:370px;border-radius:24px;padding:18px 20px 20px;text-align:center}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.card h2{font-size:22px;font-weight:800}
+.row{margin-top:9px}
+.lbl{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{flex:1;height:40px;border-radius:12px;background:var(--chip);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+#optSize .chip{flex:1 0 calc(16.6% - 5px)}
+.chip.on{background:var(--accent);color:var(--accent-ink)}
+.chip i{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(128,128,128,.5)}
+.chip.label{flex:2;background:none;font-size:16px;font-weight:800}
+.dim{opacity:.45}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:11px}
+.tog span{text-align:left;line-height:1.12;margin-right:8px}   /* a long label wraps neatly on a narrow phone */
+.tog{height:44px;border-radius:12px;background:var(--chip);display:flex;align-items:center;justify-content:space-between;padding:0 11px 0 13px;font-weight:700;font-size:14.5px}
+.tog i{width:36px;height:22px;border-radius:11px;background:var(--off);position:relative;transition:background .15s;flex:none}
+.tog i::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.tog[aria-checked="true"] i{background:var(--accent)}
+.tog[aria-checked="true"] i::after{left:16px}
+.pill{height:46px;padding:0 20px;border-radius:14px;background:var(--chip);font-weight:800;box-shadow:0 3px 0 var(--lip)}
+.pill.main{background:var(--accent);color:var(--accent-ink);box-shadow:0 3px 0 var(--accent-lip)}
+.pill.big{width:100%;height:54px;font-size:17px;border-radius:16px}
+.shelf{margin-top:11px;font-size:13.5px;line-height:1.45;color:var(--muted);font-weight:600}
+.shelf b{color:var(--ink)}
+.two-btn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.hero{width:104px;height:130px;transform-origin:50% 8%;animation:swing 2s ease-in-out infinite alternate}
+.rules{list-style:none;padding:0;margin:10px 0 16px;text-align:left;display:grid;gap:9px;font-size:15.5px;line-height:1.3}
+.rules li{display:flex;gap:10px;align-items:flex-start}
+.rules li>span{flex:none;width:26px;height:26px;border-radius:8px;background:var(--chip);display:grid;place-items:center;font-weight:800;font-size:14px}
+.ask p{font-size:16px;margin:8px 0 16px;line-height:1.35}
+.ask .pill{width:100%;height:54px;font-size:17px;border-radius:16px}
+.ask .pill+.pill{margin-top:9px;height:48px;font-size:15.5px}
+
+/* ===== Motion ===== */
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes scribble{from{transform:scale(.5) rotate(-25deg);opacity:0}}
+@keyframes nope{25%{transform:translateX(-9%) rotate(-7deg)}75%{transform:translateX(9%) rotate(7deg)}}
+/* ===== The main screen: what the game opens on. It sits over the game, under the cards. ===== */
+.home{position:fixed;inset:0;z-index:15;background:var(--bg);display:flex;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));touch-action:pan-y;animation:fade .2s}
+.home-in{width:100%;max-width:400px;margin:auto;display:grid;gap:10px;text-align:center}
+.home-art{width:min(38vw,150px);height:auto;aspect-ratio:120/150;margin:0 auto -6px;display:block;transform-origin:50% 0;animation:sway 3.6s ease-in-out infinite}
+.home h1{font-size:36px;font-weight:800;line-height:1;margin:0}
+.home-where{font-size:15px;font-weight:700;color:var(--muted);min-height:20px;margin:0}
+.home-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.home-two .pill{padding:0 6px}
+.home .pill[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+.home-box{background:var(--card);border-radius:16px;padding:10px;display:grid;gap:8px;box-shadow:0 3px 0 var(--lip);text-align:left}
+.home-box .pill{width:100%}
+.home-box .lbl{margin:0}
+#homeSize .chip{flex:1 0 calc(16.66% - 5px)}
+.home-best{font-size:13.5px;font-weight:700;color:var(--muted);min-height:18px;margin:0}
+.win-home{margin-top:8px;height:44px;width:100%;border-radius:14px;font-weight:700;color:var(--muted)}
+@keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.cell.stuck{box-shadow:inset 0 0 0 2px #d93025,inset 0 0 0 99px rgba(217,48,37,.22)!important}
+.cell.nudge{animation:nudge .5s ease-in-out 3}
+@keyframes nudge{0%,100%{box-shadow:inset 0 0 0 .5px var(--grid)}50%{box-shadow:inset 0 0 0 3px #ffd400,inset 0 0 0 99px rgba(255,212,0,.5)}}
+@keyframes pulse{from{transform:scale(.92)}to{transform:scale(1.04)}}
+@keyframes hop{0%,100%{transform:none}40%{transform:translateY(-22%) rotate(-6deg)}70%{transform:translateY(3%) rotate(4deg)}}
+@keyframes swing{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+@media (max-height:620px){.top{height:42px}.note{min-height:48px}.bar-btn{height:54px}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Possum">
+</head>
+<body>
+
+<!-- ===== Art: every drawing lives here once and is stamped with <use> ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- opossum face without eyes (shared by the awake and the "playing dead" faces) -->
+    <g id="pz-face">
+      <circle cx="15" cy="17" r="11.5" fill="#3b3946"/><circle cx="16" cy="18.5" r="6.2" fill="#f3a5b8"/>
+      <circle cx="49" cy="17" r="11.5" fill="#3b3946"/><circle cx="48" cy="18.5" r="6.2" fill="#f3a5b8"/>
+      <path d="M32 60C21 57 6 45 7 29 8 16 20 9.5 32 9.5S56 16 57 29C58 45 43 57 32 60Z" fill="#fbf8f2" stroke="#55525f" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M11.5 23C17 13 26 10.8 32 10.8S47 13 52.5 23C46 20.5 37.5 23 32 31 26.5 23 18 20.5 11.5 23Z" fill="#a19dae"/>
+      <circle cx="15.5" cy="44" r="3.8" fill="#f8bfcd" opacity=".8"/><circle cx="48.5" cy="44" r="3.8" fill="#f8bfcd" opacity=".8"/>
+      <path d="M22 49.5 9.5 47M23 52.5 11.5 54.5M42 49.5 54.5 47M41 52.5 52.5 54.5" stroke="#55525f" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+      <ellipse cx="32" cy="54.6" rx="4.9" ry="4" fill="#ee7f9d"/>
+    </g>
+  </defs>
+  <symbol id="possum" viewBox="0 0 64 64">
+    <use href="#pz-face"/>
+    <ellipse cx="21.5" cy="34.5" rx="5" ry="5.9" fill="#1d1b25"/><circle cx="23.3" cy="32.2" r="1.7" fill="#fff"/>
+    <ellipse cx="42.5" cy="34.5" rx="5" ry="5.9" fill="#1d1b25"/><circle cx="44.3" cy="32.2" r="1.7" fill="#fff"/>
+  </symbol>
+  <symbol id="possum-dead" viewBox="0 0 64 64">
+    <use href="#pz-face"/>
+    <path d="M17.5 30.5l8 8m0-8-8 8M38.5 30.5l8 8m0-8-8 8" stroke="#1d1b25" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+    <path d="M35.5 57.5c2.6-.6 5.2.6 5.800 3 .500 2.200-2.900 3-4.300 1.400-1-1.100-1.500-2.700-1.500-4.400Z" fill="#e8517d"/>
+  </symbol>
+  <!-- the "no opossum here" marks: two fat, slightly wobbly crayon strokes, or a blob -->
+  <symbol id="mark-x" viewBox="0 0 24 24">
+    <path d="M4.600 3.900C5.900 2.700 7.400 3.100 8.500 4.300 11.300 7.300 14.700 10.700 19.700 16.100 20.900 17.400 21.300 19 20.100 20.200 18.900 21.400 17.300 20.900 16.100 19.700 12.300 15.800 8.300 11.600 4.200 7.900 3 6.800 3.300 5 4.600 3.900Z" fill="currentColor"/>
+    <path d="M19.800 3.600C21.100 4.700 21 6.300 19.900 7.500 16.300 11.700 12.400 15.500 8.200 20 7 21.300 5.300 21.600 4.100 20.400 2.900 19.300 3.300 17.700 4.400 16.500 8.100 12.300 12 8.300 15.800 4.300 16.900 3.100 18.600 2.500 19.800 3.600Z" fill="currentColor"/>
+  </symbol>
+  <symbol id="mark-dot" viewBox="0 0 24 24"><path d="M12.300 6.200C15.800 6 18.200 8.700 18 12.100 17.800 15.600 15.200 18.100 11.700 17.900 8.300 17.700 5.900 15.200 6.100 11.800 6.300 8.600 8.900 6.400 12.300 6.200Z" fill="currentColor"/></symbol>
+  <!-- an opossum hanging from a branch by its tail (how-to card, above the board, and the solved card) -->
+  <symbol id="hero" viewBox="0 0 120 150">
+    <path d="M5 17C32 10 82 23 115 12" stroke="#8a5a3c" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+    <path d="M90 14c4-10 14-12 20-10-2 9-10 13-20 10Z" fill="#6fbf73"/><path d="M26 13c-3-8 2-13 9-13 1 7-2 12-9 13Z" fill="#6fbf73"/>
+    <path d="M61 56C64 44 69 32 67 21 65.500 12 55 11 54 18.500 53.200 25 60.500 25 61.500 19.500" stroke="#eda0b4" stroke-width="5.600" stroke-linecap="round" fill="none"/>
+    <ellipse cx="60" cy="78" rx="25" ry="29" fill="#a19dae" stroke="#55525f" stroke-width="2.400"/>
+    <ellipse cx="60" cy="83" rx="15" ry="19" fill="#f4f0ea"/>
+    <ellipse cx="35" cy="66" rx="6.500" ry="4.600" fill="#eda0b4" transform="rotate(-28 35 66)"/><ellipse cx="85" cy="66" rx="6.500" ry="4.600" fill="#eda0b4" transform="rotate(28 85 66)"/>
+    <ellipse cx="37" cy="97" rx="6.500" ry="4.600" fill="#eda0b4" transform="rotate(24 37 97)"/><ellipse cx="83" cy="97" rx="6.500" ry="4.600" fill="#eda0b4" transform="rotate(-24 83 97)"/>
+    <g transform="translate(60 119) rotate(180) scale(.78) translate(-32 -32)"><use href="#possum" width="64" height="64"/></g>
+  </symbol>
+  <!-- button icons -->
+  <symbol id="ic-flash" viewBox="0 0 24 24"><path d="M12 2.500l2.300 6.200 6.200 2.300-6.200 2.300L12 19.500l-2.300-6.200L3.500 11l6.200-2.300ZM19 15.500l.900 2.100 2.100.900-2.100.900-.900 2.100-.900-2.100-2.100-.900 2.100-.900Z" fill="currentColor"/></symbol>
+  <symbol id="ic-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H9.500a5.500 5.500 0 0 0 0 11H13" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.500a5.500 5.500 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-hint" viewBox="0 0 24 24"><path d="M9.500 18.500h5M10.500 21.500h3M12 2.800a6.200 6.200 0 0 0-3.700 11.200c.700.600 1.100 1.300 1.200 2.200h5c.100-.900.500-1.600 1.200-2.200A6.200 6.200 0 0 0 12 2.800Z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-restart" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.600-5.900M4 4.500v4.500h4.500" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-new" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="4.500" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"/></symbol>
+  <symbol id="ic-house" viewBox="0 0 24 24"><path d="M4 11.500 12 4.500l8 7M6.500 10v9.500h11V10M10 19.500v-5h4v5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="ic-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.600" fill="none" stroke="currentColor" stroke-width="2.200"/><circle cx="12" cy="12" r="1.600" fill="currentColor"/><path d="M12 2.300v3M12 18.700v3M2.300 12h3M18.700 12h3M5.100 5.100l2.200 2.200M16.700 16.700l2.200 2.200M5.100 18.900l2.200-2.200M16.700 7.300l2.200-2.200" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></symbol>
+</svg>
+
+<!-- ===== The page ===== -->
+<div id="app">
+  <header class="top">
+    <div class="brand"><svg class="logo"><use href="#possum"/></svg><h1 class="fun">Playing Possum</h1></div>
+    <div class="top-right">
+      <span id="clock" class="clock">0:00</span>
+      <button id="btnMain" class="icon-btn" aria-label="Home"><svg><use href="#ic-house"/></svg></button>
+      <button id="btnGear" class="icon-btn" aria-label="Settings"><svg><use href="#ic-gear"/></svg></button>
+    </div>
+  </header>
+  <div class="status"><span class="left"><span id="lvl" class="lvl fun">Level 1</span><span id="what"></span></span><span class="found"><svg><use href="#possum"/></svg><span id="found">0 of 5</span></span></div>
+  <main id="stage" class="stage">
+    <div id="perch" class="perch">
+      <div class="perch-bar"><span id="perchCount" class="perch-count fun" aria-live="polite"></span>
+        <button id="btnHelp" class="flash-btn fun" aria-pressed="false" data-level="0" aria-label="Helper off: no red, no flash. Tap to change."><svg aria-hidden="true"><use href="#ic-flash"/></svg><span>Helper off</span></button></div>
+      <svg id="family" class="family" aria-label="One opossum per color: hanging ones still need a home, sitting ones are placed"></svg>
+    </div>
+    <div id="wrap" class="wrap">
+      <div id="board" class="board" role="grid" aria-label="Puzzle board"></div>
+      <svg id="lines" class="lines" aria-hidden="true"></svg>
+      <div id="making" class="making fun" hidden>Making a puzzle…</div>
+    </div>
+  </main>
+  <div class="note" aria-live="polite"><p id="noteText"></p><button id="noteBtn" class="note-btn fun" hidden></button></div>
+  <nav class="bar fun">
+    <button id="btnUndo" class="bar-btn"><svg><use href="#ic-undo"/></svg>Undo</button>
+    <button id="btnRedo" class="bar-btn"><svg><use href="#ic-redo"/></svg>Redo</button>
+    <button id="btnRestart" class="bar-btn"><svg><use href="#ic-restart"/></svg>Restart</button>
+    <button id="btnNew" class="bar-btn"><svg><use href="#ic-new"/></svg>New</button>
+    <button id="btnHint" class="bar-btn main"><svg><use href="#ic-hint"/></svg>Hint</button>
+  </nav>
+  <section id="win" class="win" role="dialog" aria-label="Solved" hidden>
+    <div class="win-top">
+      <svg id="winHero" class="win-hero" viewBox="-26 -68 52 94" aria-hidden="true"></svg>
+      <svg class="spark s1" aria-hidden="true"><use href="#ic-flash"/></svg><svg class="spark s2" aria-hidden="true"><use href="#ic-flash"/></svg><svg class="spark s3" aria-hidden="true"><use href="#ic-flash"/></svg>
+      <div><small id="winKick"></small><h2 id="winTitle" class="fun"></h2><p id="winLine"></p><div id="winStats" class="win-chips fun"></div></div>
+      <button id="winClose" class="x-btn" aria-label="Look at the board">×</button>
+    </div>
+    <div class="win-go fun">
+      <button id="winNext" class="pill main big">Next level</button>
+      <button id="skip3" class="skip" aria-label="Skip 3 levels">+3</button>
+      <button id="skip5" class="skip" aria-label="Skip 5 levels">+5</button>
+      <button id="skip10" class="skip" aria-label="Skip 10 levels">+10</button>
+    </div>
+    <button id="winHome" class="win-home fun">Main screen</button>
+  </section>
+</div>
+
+<canvas id="confetti" class="confetti" aria-hidden="true" hidden></canvas>
+<div id="burst" class="burst fun" aria-hidden="true" hidden></div>
+<main id="home" class="home fun" aria-label="Main screen" hidden>
+  <div class="home-in">
+    <svg class="home-art" viewBox="0 0 120 150" aria-hidden="true"><use href="#hero"/></svg>
+    <h1>Playing Possum</h1>
+    <p id="homeWhere" class="home-where"></p>
+    <button id="homePlay" class="pill main big" aria-label="Play">Play</button>
+    <div class="home-two">
+      <button id="homeLevels" class="pill" aria-expanded="false">Choose level</button>
+      <button id="homeFree" class="pill" aria-expanded="false">Free play</button>
+    </div>
+    <div id="homeLevelBox" class="home-box" hidden>
+      <div id="homeStage" class="chips"></div>
+      <button id="homeLevelGo" class="pill main"></button>
+    </div>
+    <div id="homeFreeBox" class="home-box" hidden>
+      <span class="lbl">Board size</span>
+      <div id="homeSize" class="chips"></div>
+      <div id="homeDiff" class="chips"></div>
+      <button id="homeFreeGo" class="pill main"></button>
+    </div>
+    <div class="home-two">
+      <button id="homeSettings" class="pill">Settings</button>
+      <button id="homeHow" class="pill">How to play</button>
+    </div>
+    <p id="homeBest" class="home-best"></p>
+  </div>
+</main>
+
+<div id="settings" class="veil" hidden>
+  <div class="card" role="dialog" aria-label="Settings">
+    <div class="card-head"><h2 class="fun">Settings</h2><button id="setDone" class="pill main fun">Done</button></div>
+    <div class="row"><span class="lbl">Play</span><div id="optMode" class="chips"></div></div>
+    <div class="row" id="rowStage"><span class="lbl">Level (each one a little harder)</span><div id="optStage" class="chips"></div></div>
+    <div class="row" id="rowSize"><span class="lbl">Free play: board size</span><div id="optSize" class="chips"></div></div>
+    <div class="row" id="rowLevel"><span class="lbl">Free play: difficulty</span><div id="optLevel" class="chips"></div></div>
+    <div class="row"><span class="lbl">Color theme</span><div id="optTheme" class="chips"></div></div>
+    <div class="row"><span class="lbl">Mark for "no opossum"</span><div id="optMarks" class="chips"></div></div>
+    <div class="row"><span class="lbl">Helper: 1 warns of a wrong turn (a dead end goes red), 2 also flashes new moves</span><div id="optHelp" class="chips"></div></div>
+    <div id="optToggles" class="toggles"></div>
+    <div id="shelf" class="shelf"></div>
+    <div class="two-btn fun"><button id="setHow" class="pill">How to play</button><button id="setDone2" class="pill main">Done</button></div>
+  </div>
+</div>
+
+<div id="how" class="veil mid" hidden>
+  <div class="card" role="dialog" aria-label="How to play">
+    <svg class="hero"><use href="#hero"/></svg>
+    <h2 class="fun">Playing Possum</h2>
+    <ul class="rules">
+      <li><span>1</span><div>Hide <b>one opossum</b> in every row, every column and every color.</div></li>
+      <li><span>2</span><div>Opossums <b>never touch</b>, not even at a corner.</div></li>
+      <li><span>3</span><div><b>Tap</b> for an X (tap again to clear it). <b>Double-tap</b> for an opossum. <b>Swipe</b> along a row or column to paint X's; it stays on that line.</div></li>
+      <li><span>4</span><div>Stuck? <b>Hint</b> is unlimited. Fixing your own mis-taps never counts against you.</div></li>
+    </ul>
+    <button id="howOk" class="pill main big fun">Got it</button>
+  </div>
+</div>
+
+<div id="ask" class="veil mid" hidden>
+  <div class="card ask" role="dialog" aria-label="Leave this puzzle?">
+    <h2 class="fun">Leave this puzzle?</h2>
+    <p>You're in the middle of it, and a new one will wipe it away.</p>
+    <button id="askStay" class="pill main fun">Keep playing</button>
+    <button id="askGo" class="pill fun">Start new</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* CORE-START: puzzle logic. No DOM in here, so it also runs in Node for tests. */
+const Core = (() => {
+  'use strict';
+
+  // ---------- small helpers ----------
+  const popc = (x) => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
+  const shuffle = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  const seeded = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const setBit = (b, i) => { b[i >>> 5] |= 1 << (i & 31); };
+  const clearBit = (b, i) => { b[i >>> 5] &= ~(1 << (i & 31)); };
+  const hasBit = (b, i) => (b[i >>> 5] >>> (i & 31)) & 1;
+  const listBits = (b, N) => { const out = []; for (let i = 0; i < N; i++) if (hasBit(b, i)) out.push(i); return out; };
+
+  // ---------- geometry of one puzzle ----------
+  // Groups: 0..n-1 are rows, n..2n-1 are columns, 2n..3n-1 are areas.
+  // Every set of squares is a bitset (Uint32Array) so the solver stays fast on a phone.
+  function makeGeo(n, reg) {
+    const N = n * n, W = (N + 31) >>> 5, G = 3 * n;
+    const cells = Array.from({ length: G }, () => []);
+    for (let i = 0; i < N; i++) { cells[(i / n) | 0].push(i); cells[n + (i % n)].push(i); cells[2 * n + reg[i]].push(i); }
+    const bits = cells.map((list) => { const b = new Uint32Array(W); for (const i of list) setBit(b, i); return b; });
+    const peers = [];   // peers[i]: every square an opossum on i rules out
+    for (let i = 0; i < N; i++) {
+      const r = (i / n) | 0, c = i % n, b = new Uint32Array(W);
+      for (let w = 0; w < W; w++) b[w] = bits[r][w] | bits[n + c][w] | bits[2 * n + reg[i]][w];
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const x = r + dr, y = c + dc; if (x >= 0 && y >= 0 && x < n && y < n) setBit(b, x * n + y); }
+      clearBit(b, i);
+      peers.push(b);
+    }
+    return { n, N, W, G, reg, cells, bits, peers };
+  }
+  const groupsOf = (geo, i) => [(i / geo.n) | 0, geo.n + (i % geo.n), 2 * geo.n + geo.reg[i]];
+
+  // ---------- brute-force solver (used to check foreign puzzles and to repair new ones) ----------
+  // Returns the first solution that is different from `avoid` (or the first one if avoid is null), else null.
+  function bruteSolve(n, reg, avoid) {
+    const colUsed = new Uint8Array(n), regUsed = new Uint8Array(n), sol = new Array(n).fill(-1);
+    const rec = (r, differs) => {
+      if (r === n) return differs;
+      for (let c = 0; c < n; c++) {
+        if (colUsed[c]) continue;
+        const g = reg[r * n + c];
+        if (regUsed[g]) continue;
+        if (r > 0 && Math.abs(sol[r - 1] - c) <= 1) continue;
+        colUsed[c] = regUsed[g] = 1; sol[r] = c;
+        if (rec(r + 1, differs || !avoid || avoid[r] !== c)) return true;
+        colUsed[c] = regUsed[g] = 0; sol[r] = -1;
+      }
+      return false;
+    };
+    return rec(0, !avoid) ? sol.slice() : null;
+  }
+
+  // ---------- the logic solver: one technique at a time ----------
+  // A logic state is { open: bitset of squares that could still hold an opossum, has: Uint8Array per group (1 = has its opossum) }.
+  // Each finder returns steps: { tech, action: 'x' | 'possum', cells: [...], ...details for the hint text }.
+
+  function openCount(geo, st, g) { let k = 0; const b = geo.bits[g]; for (let w = 0; w < geo.W; w++) k += popc(st.open[w] & b[w]); return k; }
+  function openIn(geo, st, g) { const out = []; for (const i of geo.cells[g]) if (hasBit(st.open, i)) out.push(i); return out; }
+
+  // "Only one open square left" in a row, column or area.
+  function findSingles(geo, st, all) {
+    const out = [], seen = new Set();
+    const order = [];
+    for (let a = 0; a < geo.n; a++) order.push(2 * geo.n + a);
+    for (let g = 0; g < 2 * geo.n; g++) order.push(g);
+    for (const g of order) {
+      if (st.has[g] || openCount(geo, st, g) !== 1) continue;
+      const i = openIn(geo, st, g)[0];
+      if (seen.has(i)) continue;
+      seen.add(i);
+      out.push({ tech: 'single', action: 'possum', cells: [i], g });
+      if (!all) return out;
+    }
+    return out;
+  }
+
+  // One area whose open squares all sit in one line owns that line (and the other way round).
+  function findConfine(geo, st, all) {
+    const out = [], n = geo.n;
+    const take = (owner, target) => {   // open squares of `target` that are not in `owner` must be X
+      const cells = [];
+      for (const i of geo.cells[target]) if (hasBit(st.open, i) && !hasBit(geo.bits[owner], i)) cells.push(i);
+      if (cells.length) out.push({ tech: 'confine', action: 'x', cells, g: owner, into: target });
+    };
+    for (let g = 0; g < geo.G; g++) {
+      if (st.has[g]) continue;
+      const open = openIn(geo, st, g);
+      if (open.length < 2) continue;
+      const kinds = g < n ? [2] : g < 2 * n ? [2] : [0, 1];   // a line can sit inside one area; an area inside one row or column
+      for (const kind of kinds) {
+        const of = (i) => groupsOf(geo, i)[kind];
+        const t = of(open[0]);
+        if (open.every((i) => of(i) === t)) { take(g, t); if (out.length && !all) return out; }
+      }
+    }
+    return out;
+  }
+
+  // "An opossum here would leave that row / column / area with no square."
+  function findBlocks(geo, st, all) {
+    const out = [], byVictim = new Map();
+    for (let i = 0; i < geo.N; i++) {
+      if (!hasBit(st.open, i)) continue;
+      const mine = groupsOf(geo, i), p = geo.peers[i];
+      for (let g = 0; g < geo.G; g++) {
+        if (st.has[g] || g === mine[0] || g === mine[1] || g === mine[2]) continue;
+        const b = geo.bits[g];
+        let alive = 0, any = 0;
+        for (let w = 0; w < geo.W; w++) { const o = st.open[w] & b[w]; any |= o; alive |= o & ~p[w]; }
+        if (any && !alive) {
+          if (!byVictim.has(g)) { const s = { tech: 'block', action: 'x', cells: [], g }; byVictim.set(g, s); out.push(s); }
+          byVictim.get(g).cells.push(i);
+          break;
+        }
+      }
+      if (out.length && !all && byVictim.size > 1) break;
+    }
+    return all ? out : out.slice(0, 1);
+  }
+
+  // Several areas that fit inside the same number of neighboring lines own those lines (and the other way round).
+  // minU..maxU: how many lines/areas are in the group (2 = a pair).
+  function findGroups(geo, st, all, minU, maxU) {
+    const out = [], n = geo.n;
+    for (let axis = 0; axis < 2; axis++) {
+      const lineOf = (i) => (axis ? i % n : (i / n) | 0);
+      const areaLines = new Int32Array(n), lineAreas = new Int32Array(n);
+      for (let i = 0; i < geo.N; i++) if (hasBit(st.open, i)) { areaLines[geo.reg[i]] |= 1 << lineOf(i); lineAreas[lineOf(i)] |= 1 << geo.reg[i]; }
+      let unsolvedLines = 0;
+      for (let l = 0; l < n; l++) if (!st.has[axis * n + l]) unsolvedLines++;
+      for (let len = 2; len < n; len++) for (let a = 0; a + len <= n; a++) {
+        const b = a + len - 1;
+        if (st.has[axis * n + a] || st.has[axis * n + b]) continue;
+        let u = 0, range = 0, touch = 0;
+        const lines = [];
+        for (let l = a; l <= b; l++) { range |= 1 << l; if (!st.has[axis * n + l]) { u++; lines.push(l); touch |= lineAreas[l]; } }
+        if (u < minU || u > maxU || u >= unsolvedLines) continue;
+        let inside = 0, insideCount = 0;
+        for (let ar = 0; ar < n; ar++) if (!st.has[2 * n + ar] && areaLines[ar] && !(areaLines[ar] & ~range)) { inside |= 1 << ar; insideCount++; }
+        if (insideCount === u) {   // these areas own these lines: nothing else can sit in the lines
+          const cells = [];
+          for (let i = 0; i < geo.N; i++) if (hasBit(st.open, i) && (range >>> lineOf(i)) & 1 && !((inside >>> geo.reg[i]) & 1)) cells.push(i);
+          if (cells.length) { out.push({ tech: u === 2 ? 'pair' : 'group', action: 'x', cells, axis, lines, areas: inside, u, owner: 'areas' }); if (!all) return out; }
+        }
+        if (popc(touch) === u) {   // these lines own these areas: the areas can't be used outside the lines
+          const cells = [];
+          for (let i = 0; i < geo.N; i++) if (hasBit(st.open, i) && (touch >>> geo.reg[i]) & 1 && !((range >>> lineOf(i)) & 1)) cells.push(i);
+          if (cells.length) { out.push({ tech: u === 2 ? 'pair' : 'group', action: 'x', cells, axis, lines, areas: touch, u, owner: 'lines' }); if (!all) return out; }
+        }
+      }
+    }
+    return out;
+  }
+
+  // "What if": put an opossum here, follow the forced moves, and see a row / column / area run out of squares.
+  function findChains(geo, st, all) {
+    const out = [], W = geo.W, G = geo.G;
+    const open = new Uint32Array(W), has = new Uint8Array(G);
+    for (let i = 0; i < geo.N; i++) {
+      if (!hasBit(st.open, i)) continue;
+      open.set(st.open); has.set(st.has);
+      const put = (j) => { const p = geo.peers[j]; for (let w = 0; w < W; w++) open[w] &= ~p[w]; clearBit(open, j); for (const g of groupsOf(geo, j)) has[g] = 1; };
+      put(i);
+      let dead = -1, steps = 0;
+      for (let again = true; again && dead < 0;) {
+        again = false;
+        for (let g = 0; g < G && dead < 0; g++) {
+          if (has[g]) continue;
+          const b = geo.bits[g];
+          let k = 0, last = -1;
+          for (let w = 0; w < W; w++) { const o = open[w] & b[w]; if (o) { k += popc(o); last = w * 32 + (31 - Math.clz32(o)); } }
+          if (k === 0) dead = g;
+          else if (k === 1) { put(last); steps++; again = true; }
+        }
+      }
+      if (dead >= 0) { out.push({ tech: 'chain', action: 'x', cells: [i], g: dead, steps }); if (!all) return out; }
+    }
+    return out;
+  }
+
+  // ---------- rating: how hard is this puzzle for a person? ----------
+  // Solves with the easiest technique that works at each moment. level: 1 easy, 2 medium, 3 hard. solved=false means logic alone got stuck.
+  // givens: squares that already hold an opossum when the puzzle starts (big boards only).
+  function rate(geo, maxLevel, givens) {
+    maxLevel = maxLevel || 3;
+    const st = { open: new Uint32Array(geo.W).fill(0xffffffff), has: new Uint8Array(geo.G) };
+    for (let i = geo.N; i < geo.W * 32; i++) clearBit(st.open, i);
+    let placed = 0, level = 1;
+    const used = { single: 0, confine: 0, block: 0, pair: 0, group: 0, chain: 0 };
+    const apply = (steps) => {
+      for (const s of steps) {
+        used[s.tech]++;
+        if (s.action === 'possum') { const i = s.cells[0]; if (!hasBit(st.open, i)) continue; const p = geo.peers[i]; for (let w = 0; w < geo.W; w++) st.open[w] &= ~p[w]; clearBit(st.open, i); for (const g of groupsOf(geo, i)) st.has[g] = 1; placed++; }
+        else for (const i of s.cells) clearBit(st.open, i);
+      }
+      return steps.length > 0;
+    };
+    if (givens && givens.length) { apply(givens.map((i) => ({ tech: 'single', action: 'possum', cells: [i] }))); used.single = 0; }
+    for (let guard = 0; guard < 2000 && placed < geo.n; guard++) {
+      if (apply(findSingles(geo, st, true))) continue;
+      if (apply(findConfine(geo, st, true))) continue;
+      if (maxLevel < 2) break;
+      if (apply(findBlocks(geo, st, true))) { level = Math.max(level, 2); continue; }
+      if (apply(findGroups(geo, st, true, 2, 2))) { level = Math.max(level, 2); continue; }
+      if (maxLevel < 3) break;
+      if (apply(findGroups(geo, st, true, 3, 12))) { level = 3; continue; }
+      if (apply(findChains(geo, st, true))) { level = 3; continue; }
+      break;
+    }
+    let left = 0;
+    for (let w = 0; w < geo.W; w++) left += popc(st.open[w]);
+    return { solved: placed === geo.n, level, used, left, st };
+  }
+
+  // ---------- hints for the board as the player has it ----------
+  // marks: Uint8Array per square (0 empty, 1 X, 2 opossum). sol[row] = column of the true opossum.
+  // Returns a step, or null when the board is solved. A wrong mark always comes first.
+  function nextHint(geo, marks, sol) {
+    const n = geo.n;
+    const isSol = (i) => sol[(i / n) | 0] === i % n;
+    const possums = [];
+    for (let i = 0; i < geo.N; i++) if (marks[i] === 2) possums.push(i);
+    if (possums.length === n && possums.every(isSol)) return null;
+    // 1. an opossum that should not be there (prefer one that visibly breaks a rule)
+    const wrong = possums.filter((i) => !isSol(i));
+    if (wrong.length) {
+      for (const i of wrong) for (const j of possums) if (j !== i && hasBit(geo.peers[i], j)) return { tech: 'wrongPossum', action: 'remove', cells: [i], clash: j };
+      return { tech: 'wrongPossum', action: 'remove', cells: [wrong[0]], clash: -1 };
+    }
+    // 2. an X on a square that needs an opossum
+    for (let i = 0; i < geo.N; i++) if (marks[i] === 1 && isSol(i)) return { tech: 'wrongX', action: 'remove', cells: [i] };
+    // 3. plain logic, easiest first
+    const st = { open: new Uint32Array(geo.W), has: new Uint8Array(geo.G) };
+    for (let i = 0; i < geo.N; i++) if (marks[i] === 0) setBit(st.open, i);
+    for (const i of possums) for (const g of groupsOf(geo, i)) st.has[g] = 1;
+    for (const i of possums) {
+      const cells = [];
+      for (let j = 0; j < geo.N; j++) if (hasBit(st.open, j) && hasBit(geo.peers[i], j)) cells.push(j);
+      if (cells.length) return { tech: 'basic', action: 'x', cells, possum: i };
+    }
+    const tries = [
+      () => findSingles(geo, st, false),
+      () => findConfine(geo, st, false),
+      () => findBlocks(geo, st, false),
+      () => findGroups(geo, st, false, 2, 2),
+      () => findGroups(geo, st, false, 3, 12),
+      () => findChains(geo, st, false),
+    ];
+    for (const t of tries) { const s = t(); if (s.length) return s[0]; }
+    // 4. logic ran dry (only on puzzles from elsewhere): show a square from the answer
+    let best = -1, bestOpen = 99;
+    for (let r = 0; r < n; r++) { if (st.has[r]) continue; const k = openCount(geo, st, r); if (k < bestOpen) { bestOpen = k; best = r; } }
+    return { tech: 'reveal', action: 'possum', cells: [best * n + sol[best]], g: best };
+  }
+
+  // ---------- making puzzles ----------
+  function randomSolution(n, rnd) {
+    const sol = new Array(n).fill(-1), used = new Uint8Array(n);
+    const rec = (r) => {
+      if (r === n) return true;
+      for (const c of shuffle([...Array(n).keys()], rnd)) {
+        if (used[c] || (r > 0 && Math.abs(sol[r - 1] - c) <= 1)) continue;
+        used[c] = 1; sol[r] = c;
+        if (rec(r + 1)) return true;
+        used[c] = 0; sol[r] = -1;
+      }
+      return false;
+    };
+    rec(0);
+    return sol;
+  }
+
+  // Grow N areas outward from the opossums, at different speeds so sizes vary.
+  function growAreas(n, sol, rnd, style) {
+    const N = n * n, reg = new Int8Array(N).fill(-1), speed = [];
+    const spread = style === 0 ? 4.5 : style === 2 ? 1.4 : 3;
+    for (let r = 0; r < n; r++) { reg[r * n + sol[r]] = r; speed.push(0.35 + Math.pow(rnd(), 2.2) * spread); }
+    let left = N - n;
+    const near = (i) => { const r = (i / n) | 0, c = i % n, out = []; if (r > 0) out.push(i - n); if (r < n - 1) out.push(i + n); if (c > 0) out.push(i - 1); if (c < n - 1) out.push(i + 1); return out; };
+    while (left > 0) {
+      let total = 0;
+      for (let a = 0; a < n; a++) total += speed[a];
+      let pick = rnd() * total, a = 0;
+      for (; a < n - 1; a++) { pick -= speed[a]; if (pick <= 0) break; }
+      const options = [];
+      for (let i = 0; i < N; i++) {
+        if (reg[i] !== -1) continue;
+        let touch = 0;
+        for (const j of near(i)) if (reg[j] === a) touch++;
+        if (touch) for (let k = 0; k < touch * touch; k++) options.push(i);   // squares hugging the area are likelier: fewer stringy shapes
+      }
+      if (!options.length) { speed[a] = 0; continue; }
+      reg[options[(rnd() * options.length) | 0]] = a;
+      left--;
+    }
+    return reg;
+  }
+
+  function staysConnected(n, reg, a, without) {
+    const N = n * n;
+    let start = -1, size = 0;
+    for (let i = 0; i < N; i++) if (reg[i] === a && i !== without) { size++; if (start < 0) start = i; }
+    if (start < 0) return false;
+    const seen = new Uint8Array(N), stack = [start];
+    seen[start] = 1;
+    let got = 0;
+    while (stack.length) {
+      const i = stack.pop(); got++;
+      const r = (i / n) | 0, c = i % n;
+      const tryCell = (j) => { if (j !== without && reg[j] === a && !seen[j]) { seen[j] = 1; stack.push(j); } };
+      if (r > 0) tryCell(i - n); if (r < n - 1) tryCell(i + n); if (c > 0) tryCell(i - 1); if (c < n - 1) tryCell(i + 1);
+    }
+    return got === size;
+  }
+
+  // Search for an answer other than the intended one, starting from where plain logic got stuck.
+  // Returns its squares, or null if there is none (or 'unsure' if the search is cut short).
+  function findOtherAnswer(geo, st, sol, budget) {
+    const W = geo.W, G = geo.G, n = geo.n;
+    let nodes = 0, cut = false;
+    const rec = (open, has, differs) => {
+      if (++nodes > budget) { cut = true; return null; }
+      let bestG = -1, bestK = 1e9, unsolved = 0;
+      for (let g = 0; g < G; g++) {
+        if (has[g]) continue;
+        unsolved++;
+        const b = geo.bits[g];
+        let k = 0;
+        for (let w = 0; w < W; w++) k += popc(open[w] & b[w]);
+        if (k === 0) return null;
+        if (k < bestK) { bestK = k; bestG = g; }
+      }
+      if (!unsolved) return differs ? [] : null;
+      for (const i of geo.cells[bestG]) {
+        if (!hasBit(open, i)) continue;
+        const open2 = new Uint32Array(W), has2 = new Uint8Array(has), p = geo.peers[i];
+        for (let w = 0; w < W; w++) open2[w] = open[w] & ~p[w];
+        clearBit(open2, i);
+        for (const g of groupsOf(geo, i)) has2[g] = 1;
+        const res = rec(open2, has2, differs || sol[(i / n) | 0] !== i % n);
+        if (res) { res.push(i); return res; }
+        if (cut) return null;
+      }
+      return null;
+    };
+    const res = rec(st.open, st.has, false);
+    return res || (cut ? 'unsure' : null);
+  }
+
+  // Area ids in reading order (top-left area is 0), so equal puzzles look equal.
+  function tidyIds(n, reg) {
+    const map = new Int8Array(n).fill(-1); let next = 0;
+    const out = new Int8Array(reg.length);
+    for (let i = 0; i < reg.length; i++) { if (map[reg[i]] < 0) map[reg[i]] = next++; out[i] = map[reg[i]]; }
+    return out;
+  }
+
+  // One attempt at a puzzle of level `want` (1 easy, 2 medium, 3 hard). A generator, so the page can pause it:
+  // it yields between rounds and finally returns { n, reg, sol, level, used }, or null if this attempt did not work out.
+  // It grows areas around a random answer, then keeps nudging area borders until logic of that level can finish the board.
+  // (Logic can only finish a board that has one answer, so every puzzle made here has exactly one.)
+  function* attempt(n, rnd, want, nGiven) {
+    const N = n * n, sol = randomSolution(n, rnd);
+    const givens = shuffle([...Array(n).keys()], rnd).slice(0, nGiven || 0).map((r) => r * n + sol[r]);
+    const reg = growAreas(n, sol, rnd, want - 1);
+    const sizes = new Array(n).fill(0);
+    for (let i = 0; i < N; i++) sizes[reg[i]]++;
+    const minKeep = 2;   // never shrink an area below this
+    let r = null;
+    for (let round = 0; round < (n > 12 ? 260 : 160); round++) {
+      yield null;   // lets the page breathe between rounds
+      const geo = makeGeo(n, reg);
+      r = rate(geo, want, givens);
+      if (r.solved) break;
+      // Stuck: find a second answer and break it by handing one of its squares to a neighboring area.
+      const other = findOtherAnswer(geo, r.st, sol, 4000);
+      let pool;
+      if (other === 'unsure') return null;
+      if (other) pool = other.filter((i) => sol[(i / n) | 0] !== i % n);
+      else { pool = []; for (let i = 0; i < N; i++) if (hasBit(r.st.open, i) && sol[(i / n) | 0] !== i % n) pool.push(i); }   // one answer, but too hard: simplify
+      shuffle(pool, rnd);
+      const tryMove = (x) => {
+        const a = reg[x], row = (x / n) | 0, c = x % n, around = [];
+        if (sizes[a] <= minKeep || sol[row] === c) return false;
+        if (row > 0) around.push(x - n); if (row < n - 1) around.push(x + n); if (c > 0) around.push(x - 1); if (c < n - 1) around.push(x + 1);
+        const others = shuffle([...new Set(around.map((j) => reg[j]).filter((b) => b !== a))], rnd);
+        if (!others.length || !staysConnected(n, reg, a, x)) return false;
+        reg[x] = others[0]; sizes[a]--; sizes[others[0]]++;
+        return true;
+      };
+      let moved = false;
+      for (const x of pool) if (tryMove(x)) { moved = true; break; }
+      if (!moved) {   // those squares are boxed in: nudge a border next to one of them instead
+        const near = new Set();
+        for (const x of pool) { const row = (x / n) | 0, c = x % n; for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) { const y = row + dr, z = c + dc; if (y >= 0 && z >= 0 && y < n && z < n) near.add(y * n + z); } }
+        for (const x of shuffle([...near], rnd)) if (tryMove(x)) { moved = true; break; }
+      }
+      if (!moved) return null;
+      r = null;
+    }
+    if (!r || !r.solved) return null;
+    const tiny = sizes.filter((s) => s === 1).length;
+    if (tiny > (n >= 7 ? 1 : 0) || Math.max(...sizes) > N * 0.42) return null;   // no freebies, no giant blob
+    return { n, reg: tidyIds(n, reg), sol, level: r.level, used: r.used, givens };
+  }
+
+  const tryMake = (n, rnd, want, nGiven) => { const it = attempt(n, rnd, want, nGiven); let s; do { s = it.next(); } while (!s.done); return s.value; };
+
+  return { seeded, shuffle, hasBit, makeGeo, groupsOf, bruteSolve, rate, nextHint, attempt, tryMake };
+})();
+/* CORE-END */
+
+/* ================================================================================================
+   THE PAGE. Sections: 1 themes  2 settings + storage  3 levels + ratings  4 game state  5 drawing
+                       6 touch  7 hints  8 puzzle maker  9 buttons + panels  10 sound  11 test hook  12 start
+   ================================================================================================ */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const board = $('board'), wrap = $('wrap');
+  const MAX = 16;   // biggest board
+
+  /* ---------- 1. Themes ---------- */
+  // Sixteen area colors per theme, always in this order, so a hint can call an area by its color name.
+  const AREA_NAMES = ['red', 'orange', 'yellow', 'lime', 'green', 'teal', 'sky', 'blue', 'purple', 'pink', 'brown', 'gray', 'cream', 'olive', 'plum', 'steel'];
+  const THEMES = {
+    meadow: { label: 'Meadow', bar: '#f3efe6', areas: ['#f28b82', '#fbb36b', '#f9e26e', '#c3e06f', '#7fd49a', '#58cdc2', '#93d4fb', '#8aa4f6', '#c2a2f5', '#f7a9de', '#d3b58d', '#cbd0d8', '#f4ecd2', '#a8ad62', '#b07bb8', '#7d9cbd'] },
+    night: { label: 'Night', bar: '#12141c', areas: ['#c2564f', '#c9813a', '#bfa62f', '#84a53b', '#3f9c63', '#2f968e', '#3f97c9', '#506ecb', '#8361cc', '#be62a6', '#93744e', '#727a89', '#a89f84', '#5f6b2c', '#6b3f73', '#3d5878'] },
+    bold: { label: 'Bold', bar: '#ffffff', areas: ['#ff6259', '#ff9a3d', '#ffdc3a', '#b3e545', '#31cf74', '#19c2ad', '#4cc9ff', '#5f81ff', '#a970ff', '#ff7cc8', '#bd8d5e', '#aeb6c2', '#f6edc4', '#96a321', '#a44fb3', '#5d86b5'] },
+  };
+  const COLOR_ORDER = [0, 6, 2, 4, 8, 1, 9, 5, 10, 7, 3, 11, 12, 14, 13, 15];   // which colors a small board uses first (far apart ones)
+  const rgb = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+  const COLOR_GAP = THEMES.meadow.areas.map((a) => THEMES.meadow.areas.map((b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); }));
+
+  // Give each area a color so that areas that touch look as different as possible. Same puzzle, same colors.
+  function assignColors(n, reg) {
+    const touch = [];
+    for (let i = 0; i < n * n; i++) {
+      if (i % n < n - 1 && reg[i] !== reg[i + 1]) touch.push([reg[i], reg[i + 1]]);
+      if (i < n * n - n && reg[i] !== reg[i + n]) touch.push([reg[i], reg[i + n]]);
+    }
+    let seed = 7;
+    for (let i = 0; i < n * n; i++) seed = (Math.imul(seed, 31) + reg[i] + 1) | 0;
+    const rnd = Core.seeded(seed), pick = COLOR_ORDER.slice(0, Math.min(n, 16));
+    while (pick.length < n) pick.push(pick.length % 16);
+    let best = pick, bestScore = -1;
+    for (let t = 0; t < 250; t++) {
+      const perm = Core.shuffle(pick.slice(), rnd);
+      let min = 1e9, sum = 0;
+      for (const [a, b] of touch) { const d = COLOR_GAP[perm[a]][perm[b]]; if (d < min) min = d; sum += d; }
+      const score = min * 1000 + sum / (touch.length || 1);
+      if (score > bestScore) { bestScore = score; best = perm; }
+    }
+    return best;
+  }
+  const areaHex = (a) => THEMES[settings.theme].areas[game.colors[a]];
+  const areaName = (a) => AREA_NAMES[game.colors[a]];
+
+  /* ---------- 2. Settings and storage ---------- */
+  const LEVELS = { 1: 'Easy', 2: 'Medium', 3: 'Hard' };
+  // mode: 'levels' climbs level by level (stage = the level number); 'free' uses size and level (difficulty) below.
+  const settings = { mode: 'levels', stage: 1, size: 8, level: 2, theme: 'meadow', marks: 'x', autoX: true, help: 0, timer: true, sound: false, buzz: false, best: 0 };   // help: the Helper (0 off; 1 dead ends go red; 2 that, plus new moves flash and buzz twice). Clashing opossums are red at every level.   // best: highest level solved
+  let seenHow = false, solvedCount = 0, tally = [0, 0, 0, 0, 0, 0], streak = 0;   // streak: wins in a row with no slips
+
+  // localStorage can be missing or blocked; the game then simply forgets when the page closes.
+  const Store = (() => {
+    const KEY = 'playing-possum-v1';
+    let ok = true;
+    return {
+      read() { try { const s = window.localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { ok = false; return null; } },
+      write(o) { if (!ok) return; try { window.localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { ok = false; } },
+    };
+  })();
+  const packMarks = (g) => { let s = ''; for (let i = 0; i < g.marks.length; i++) s += g.marks[i] === 1 && g.auto[i] ? 3 : g.marks[i]; return s; };
+  const unpackMarks = (g, s) => { for (let i = 0; i < g.marks.length; i++) { const v = +s[i] || 0; g.marks[i] = v === 3 ? 1 : v; g.auto[i] = v === 3 ? 1 : 0; } };
+  function save() {
+    const g = game && { n: game.n, reg: Array.from(game.reg), sol: game.sol, level: game.level, stage: game.stage, givens: game.givens, marks: packMarks(game), history: game.history.slice(-300), future: game.future.slice(-300), elapsed: Math.round(elapsedNow()), started: game.started, solved: game.solved, slips: game.slips, hints: game.hints, rated: game.rated, caught: game.caught || [] };
+    Store.write({ settings, seenHow, solvedCount, tally, streak, game: g });
+  }
+  function restore() {
+    const d = Store.read();
+    if (!d) return false;
+    if (d.settings) for (const k in settings) if (typeof d.settings[k] === typeof settings[k]) settings[k] = d.settings[k];
+    if (!THEMES[settings.theme]) settings.theme = 'meadow';
+    if (![0, 1, 2].includes(settings.help)) settings.help = 0;
+    settings.size = Math.min(MAX, Math.max(5, settings.size | 0)) || 8;
+    settings.stage = Math.max(1, settings.stage | 0) || 1;
+    if (settings.mode !== 'free') settings.mode = 'levels';
+    if (!LEVELS[settings.level]) settings.level = 2;
+    seenHow = !!d.seenHow; solvedCount = d.solvedCount | 0; streak = d.streak | 0;
+    if (Array.isArray(d.tally)) tally = tally.map((v, k) => d.tally[k] | 0);
+    const s = d.game;
+    if (!s || !(s.n >= 2) || !Array.isArray(s.reg) || s.reg.length !== s.n * s.n || typeof s.marks !== 'string' || s.marks.length !== s.reg.length) return false;
+    if (s.reg.some((a) => !(a >= 0 && a < s.n))) return false;
+    const g = makeGame({ n: s.n, reg: s.reg, sol: Array.isArray(s.sol) && s.sol.length === s.n ? s.sol : Core.bruteSolve(s.n, s.reg, null), level: s.level | 0, givens: Array.isArray(s.givens) ? s.givens : [] }, s.stage > 0 ? s.stage | 0 : null);
+    unpackMarks(g, s.marks);
+    g.history = Array.isArray(s.history) ? s.history.filter((h) => typeof h === 'string' && h.length === s.reg.length) : [];
+    g.future = Array.isArray(s.future) ? s.future.filter((h) => typeof h === 'string' && h.length === s.reg.length) : [];
+    g.elapsed = +s.elapsed || 0; g.started = !!s.started; g.solved = !!s.solved; g.slips = s.slips | 0; g.hints = s.hints | 0; g.rated = !!s.rated; g.caught = Array.isArray(s.caught) ? s.caught.filter(Number.isInteger) : [];
+    useGame(g, true);
+    return true;
+  }
+
+  /* ---------- 3. Levels and ratings ---------- */
+  // What each level is: board size and difficulty (1 easy, 2 medium, 3 hard). A gentle climb to level 30,
+  // big boards through 39, then "hard mode" for good, where size and difficulty keep changing.
+  const CLIMB = [[5, 1], [5, 1], [6, 1], [6, 1], [6, 2], [7, 1], [7, 2], [7, 2], [8, 1], [8, 2], [8, 2], [8, 3], [9, 2], [9, 2], [9, 3], [10, 2], [10, 2], [10, 3], [11, 2], [11, 3], [12, 2], [12, 3], [12, 3], [13, 2], [13, 3], [14, 2], [14, 3], [15, 2], [15, 3], [16, 2]];
+  function levelPlan(n) {
+    n = Math.max(1, n | 0);
+    if (n <= CLIMB.length) return { size: CLIMB[n - 1][0], difficulty: CLIMB[n - 1][1] };
+    if (n < 40) { const k = n - CLIMB.length; return { size: 12 + (k % 5), difficulty: k % 3 === 0 ? 2 : 3 }; }
+    const h = Math.imul(n, 2654435761) >>> 0;
+    return { size: 8 + (h % 9), difficulty: (h >>> 8) % 4 === 0 ? 2 : 3 };
+  }
+  // How it went, by slips (wrong marks that Hint had to point out). Never a school grade. Each rating is a trophy
+  // (title) with several headlines (cheers) and lines, so a win does not read the same every time.
+  const RATINGS = [
+    { upTo: 0, title: 'Possum Whisperer', cheers: ['Possum Whisperer', 'Clean Sweep!', 'Nailed It!', 'Branch Boss', 'Smooth Operator', 'Top of the Tree', 'Nobody Fell!', 'Night Shift Hero'], lines: [
+      "Not one wrong move. The opossums are a little afraid of you.",
+      "Flawless. Somewhere, a raccoon is taking notes.",
+      "Zero slips. The opossums would like your secret, and also your snacks.",
+      "Every opossum home, no drama. The branch has never been this calm.",
+      "So smooth the opossums forgot to play dead.",
+      "The neighborhood trash cans salute you. Quietly. It is night.",
+      "You could do this hanging upside down. They checked. So can they.",
+      "A perfect night shift. Fifty tiny teeth are smiling at you.",
+      "Tidy. Suspiciously tidy. Are you sure you are not an opossum?",
+      "The opossums voted. You are now an honorary marsupial.",
+      "Zero wrong turns. Even the moon looked impressed.",
+      "Nobody had to faint. A personal best for everyone."] },
+    { upTo: 1, title: 'One Tiny Oops', cheers: ['One Tiny Oops', 'Almost Spotless', 'So Close!', 'One Little Wobble'], lines: [
+      "One slip. Everybody saw. Everybody is pretending they didn't.",
+      "A single oops. The opossums have agreed never to speak of it.",
+      "One wrong move. To be fair, that opossum was standing in a weird spot.",
+      "One slip, caught and fixed. The opossum involved has forgiven you.",
+      "So close to perfect that the opossums are rounding up.",
+      "One little detour. Scenic, really."] },
+    { upTo: 3, title: 'Wobbly but Upright', cheers: ['Wobbly but Upright', 'Stuck the Landing', 'Home Safe!', 'A Bit Bumpy'], lines: [
+      "A couple of stumbles on the branch. Stuck the landing anyway.",
+      "A few wobbles. Tails were used for balance. Nobody fell.",
+      "Two or three whoopsies. The judges are opossums, and easily impressed.",
+      "A few detours. All roads lead to the trash can eventually.",
+      "Some zigging, some zagging, everyone home by sunrise.",
+      "Not the straightest path, but opossums never take those anyway."] },
+    { upTo: 7, title: 'Trash Can Detective', cheers: ['Trash Can Detective', 'Case Closed!', 'Dinner Is Served', 'The Scenic Route'], lines: [
+      "You rummaged through some wrong bins before finding dinner.",
+      "Several lids were lifted. Several were the wrong lids. Dinner was found.",
+      "You checked every bin on the street. Thorough! Loud, but thorough.",
+      "You asked the lightbulb a lot of questions. It likes the attention.",
+      "A proper adventure. There were twists. There were bins.",
+      "The scenic route, with snacks. Dinner was found in the end."] },
+    { upTo: 15, title: 'Fainting Goat Energy', cheers: ['Fainting Goat Energy', 'What a Night', 'Everybody Lived', 'Drama on the Branch'], lines: [
+      "Several opossums played dead out of sympathy. They're fine. You're fine.",
+      "A lot went sideways. The opossums fainted twice and one wrote a will.",
+      "A bumpy ride. Everyone is lying very still until it's over.",
+      "Dramatic! The opossums gave it a standing faint.",
+      "It got wild out there. Everyone is home, and that is what counts.",
+      "A long night on the branch. Naps all round."] },
+    { upTo: 1e9, title: 'Well. You Tried.', cheers: ['Well. You Tried.', 'Solved Is Solved', 'An Epic', 'Persistence!'], lines: [
+      "That was less a puzzle and more a lifestyle. Solved is solved!",
+      "Hey, I guess you tried something. Many things, actually. One of them worked!",
+      "A million slips, give or take. The opossums admire the commitment.",
+      "The lightbulb needs a nap now. So do the opossums. Solved, though!",
+      "An epic. They will tell this story for generations. Short generations.",
+      "You and Hint are basically best friends now. Solved is solved!"] },
+  ];
+  // No slips, but the lightbulb helped: kinder than "flawless".
+  const HELPED = [
+    "No slips, and the lightbulb helped a little. That is called teamwork.",
+    "Solved clean, with a nudge or two. Opossums ask for directions too.",
+    "A hint here, a hint there, every opossum home. Smart is smart.",
+    "You and the lightbulb make a good team. The opossums are jealous.",
+    "Hints are just snacks for the brain. All home, no slips.",
+    "Clean finish. The lightbulb says you did most of it."];
+  const ratingStep = (slips) => RATINGS.findIndex((r) => slips <= r.upTo);
+  // Words for a win: a headline and a line, never ones shown lately. With no slips, now and then the line is about
+  // this very game instead (fast, a big board, a round level number, a clean streak).
+  const shownLately = [];
+  function pickFresh(list) {
+    const fresh = list.filter((x) => !shownLately.includes(x)), from = fresh.length ? fresh : list, x = from[(Math.random() * from.length) | 0];
+    shownLately.push(x); if (shownLately.length > 12) shownLately.shift();
+    return x;
+  }
+  function winWords() {
+    const step = ratingStep(game.slips), r = RATINGS[step], n = game.n, t = fmt(game.elapsed);
+    let pool = step === 0 && game.hints > 0 ? HELPED : r.lines;
+    if (step === 0 && Math.random() < 0.4) {
+      const mine = [];
+      if (settings.timer && game.elapsed > 2 && game.elapsed < n * n * 0.9) mine.push(`Done in ${t}. The opossums were not even finished stretching.`, `${t}! The opossums demand a recount.`, "That was quick. Did you even blink?");
+      if (n >= 12) mine.push(`${n} by ${n}. That is ${n * n} squares of nonsense, sorted.`, `A ${n} by ${n} board and nobody got lost. Remarkable.`);
+      if (game.stage && game.stage % 10 === 0) mine.push(`Level ${game.stage}! The opossums baked you a pie. Do not ask what is in it.`, `Level ${game.stage}. They are starting to name babies after you.`);
+      if (streak >= 3) mine.push(`${streak} clean in a row. The opossums suspect witchcraft.`, `${streak} in a row without a slip. Leave some for the rest of us.`);
+      if (mine.length) pool = mine;
+    }
+    return { cheer: pickFresh(r.cheers), line: pickFresh(pool) };
+  }
+
+  /* ---------- 4. Game state and rules ---------- */
+  // game: { n, reg (area id per square), sol (column per row), level (difficulty), stage (level number or null),
+  //         givens (squares that started with an opossum), marks (0 empty, 1 X, 2 opossum), auto (1 = that X was placed by auto-X),
+  //         history (undo steps), elapsed, started, solved, colors, slips (mistakes), hints (hints taken), rated }
+  let game = null, geo = null;
+  const ui = { cells: [], clash: null, hint: null, drag: null, px: 0, runFrom: 0, fresh: '' };
+
+  function makeGame(p, stage) {
+    const N = p.n * p.n, g = { n: p.n, reg: Int8Array.from(p.reg), sol: p.sol ? Array.from(p.sol) : null, level: p.level || 0, stage: stage || null, givens: (p.givens || []).slice(), given: new Uint8Array(N), marks: new Uint8Array(N), auto: new Uint8Array(N), history: [], future: [], elapsed: 0, started: false, solved: false, colors: assignColors(p.n, p.reg), slips: 0, hints: 0, rated: false };
+    for (const i of g.givens) { g.given[i] = 1; g.marks[i] = 2; }
+    return g;
+  }
+  // restored = the marks came from storage, so leave them exactly as saved.
+  function useGame(g, restored) {
+    game = g; geo = Core.makeGeo(g.n, g.reg);
+    ui.prevHome = null;   // the family starts fresh: no hops for opossums already placed
+    ui.clash = new Uint8Array(g.n * g.n); ui.hint = null; ui.drag = null; ui.runFrom = 0;
+    if (!restored) for (const i of g.givens) placePossum(i);   // their automatic X's are there from the start
+    ui.fresh = freshMarks();
+    board.classList.remove('hinting', 'won'); $('perch').classList.remove('party');
+    buildBoard(); refresh();
+    ui.moves = null; lookAround(true);
+    showHelper();
+    $('win').hidden = true;
+  }
+  // What the untouched board looks like (givens and their automatic X's), to tell whether the player has done anything.
+  function freshMarks() {
+    let s = '';
+    for (let i = 0; i < geo.N; i++) s += game.given[i] ? 2 : (settings.autoX && game.givens.some((g) => sees(g, i))) ? 3 : 0;
+    return s;
+  }
+  const inProgress = () => !!game && !game.solved && packMarks(game) !== ui.fresh && game.marks.some((m, i) => m && !game.given[i] && !(m === 1 && game.auto[i] && ui.fresh[i] === '3'));
+  const elapsedNow = () => (game ? game.elapsed + (ui.runFrom ? performance.now() - ui.runFrom : 0) : 0);
+  const sees = (i, j) => Core.hasBit(geo.peers[i], j);   // would an opossum on i rule out j?
+  const seenByPossum = (j) => { for (let i = 0; i < geo.N; i++) if (game.marks[i] === 2 && i !== j && sees(i, j)) return true; return false; };
+  const isHome = (i) => !!game.sol && game.sol[(i / game.n) | 0] === i % game.n;   // does an opossum belong here?
+
+  function pushUndo() { game.history.push(packMarks(game)); if (game.history.length > 500) game.history.shift(); game.future = []; }   // a new move: nothing left to redo
+  function placePossum(i) {
+    game.marks[i] = 2; game.auto[i] = 0;
+    if (settings.autoX) for (let j = 0; j < geo.N; j++) if (game.marks[j] === 0 && sees(i, j)) { game.marks[j] = 1; game.auto[j] = 1; }
+  }
+  function removePossum(i) {
+    game.marks[i] = 0; game.auto[i] = 0;
+    for (let j = 0; j < geo.N; j++) if (game.marks[j] === 1 && game.auto[j] && !seenByPossum(j)) { game.marks[j] = 0; game.auto[j] = 0; }   // auto X's nobody needs any more
+    if (settings.autoX && seenByPossum(i)) { game.marks[i] = 1; game.auto[i] = 1; }
+  }
+  // An opossum that was there from the start cannot be moved: it shakes its head.
+  function refuse(i) {
+    const el = ui.cells[i];
+    el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope');
+    say('That one was here from the start. It stays.', null, null, true);
+  }
+  // Slips. A wrong mark is not a slip by itself (Matt: "sometimes I just misplaced it, but it doesn't mean I made a
+  // mistake"): whatever the player fixes without being told never counts. A slip is a wrong mark that Hint had to
+  // point out (see hint). settle and game.maybe are left from the old counting and no longer add anything.
+  function settle(i) {
+    const p = game.maybe;
+    if (p === undefined || p < 0 || p === i) return;
+    game.maybe = -1;
+  }
+  // Taps. One tap: an empty square gets an X; an X is cleared; an opossum is picked up.
+  // A double tap (two quick taps on the same square): an opossum. The first tap acts at once, so nothing waits;
+  // the second tap puts the square back the way it was and places an opossum there instead. One undo step in all.
+  const DOUBLE_MS = 350;
+  let lastTap = null;   // the last single tap, while a second tap could still make it a double: { i, t, undoLen, maybe }
+  function tapSquare(i) {
+    if (!game || game.solved || i < 0 || i >= geo.N) return;
+    if (game.given[i]) { lastTap = null; refuse(i); return; }
+    const now = performance.now(), prev = lastTap;
+    lastTap = null;
+    if (prev && prev.i === i && now - prev.t < DOUBLE_MS && game.history.length === prev.undoLen) {
+      unpackMarks(game, game.history.pop());   // the square as it was before the first tap
+      game.maybe = prev.maybe;
+      if (game.marks[i] === 2) { changed('possum'); return; }   // it was an opossum already: it stays
+      pushUndo();
+      game.maybe = -1;
+      placePossum(i);
+      changed('possum');
+      return;
+    }
+    settle(i);
+    const maybe = game.maybe;
+    pushUndo();
+    const m = game.marks[i];
+    if (m === 0) { game.marks[i] = 1; game.auto[i] = 0; if (isHome(i)) game.maybe = i; }
+    else if (m === 1) { game.marks[i] = 0; game.auto[i] = 0; if (game.maybe === i) game.maybe = -1; }
+    else removePossum(i);
+    lastTap = { i, t: now, undoLen: game.history.length, maybe };
+    changed(m === 0 ? 'x' : 'clear');
+  }
+  function isSolved() {
+    const n = game.n, rows = new Uint8Array(n), cols = new Uint8Array(n), areas = new Uint8Array(n);
+    let count = 0;
+    for (let i = 0; i < geo.N; i++) if (game.marks[i] === 2) {
+      count++;
+      if (rows[(i / n) | 0]++ || cols[i % n]++ || areas[game.reg[i]]++) return false;
+    }
+    if (count !== n) return false;
+    for (let i = 0; i < geo.N; i++) if (game.marks[i] === 2 && seenByPossum(i)) return false;
+    return true;
+  }
+  // Runs after every change to the marks.
+  /* ---------- Lines: every row, column and color needs exactly one opossum ---------- */
+  function linesOf() {
+    if (ui.linesFor === game) return ui.lines;
+    const n = game.n, L = [], areas = Array.from({ length: n }, () => []);
+    for (let r = 0; r < n; r++) L.push({ kind: 'row', id: r, cells: Array.from({ length: n }, (_, c) => r * n + c) });
+    for (let c = 0; c < n; c++) L.push({ kind: 'column', id: c, cells: Array.from({ length: n }, (_, r) => r * n + c) });
+    for (let i = 0; i < geo.N; i++) areas[game.reg[i]].push(i);
+    areas.forEach((cells, a) => L.push({ kind: 'color', id: a, cells }));
+    ui.linesFor = game; ui.lines = L;
+    return L;
+  }
+  // For each line with no opossum yet: the squares where one could still go (no mark, and no opossum sees it).
+  function lineState() {
+    const seen = new Uint8Array(geo.N);
+    for (let i = 0; i < geo.N; i++) if (game.marks[i] === 2) for (let j = 0; j < geo.N; j++) if (j !== i && sees(i, j)) seen[j] = 1;
+    const lines = [];
+    for (const l of linesOf()) if (!l.cells.some((i) => game.marks[i] === 2)) lines.push({ l, open: l.cells.filter((i) => game.marks[i] === 0 && !seen[i]) });
+    return { seen, lines };
+  }
+  // Stuck: a line with no square left for its opossum. Its squares go red, and the note says so (Helper 1 or 2).
+  function checkStuck(st) {
+    for (const el of ui.cells) el.classList.remove('stuck');
+    const was = ui.stuck;
+    ui.stuck = null;
+    if (settings.help < 1 || game.solved) { if (was) say(''); return; }
+    const dead = st.lines.find((x) => !x.open.length);
+    if (!dead) { if (was && ui.note && ui.note.startsWith('Stuck')) say(''); return; }
+    ui.stuck = dead.l;
+    for (const i of dead.l.cells) ui.cells[i].classList.add('stuck');
+    say(`Stuck: no square left for an opossum in this ${dead.l.kind}. Something earlier is off.`, 'Show me', () => hint(false));
+  }
+  // Easy moves open right now, by key: a line with one square left, or a line whose open squares all sit in one other
+  // line (so the rest of that other line can be X'd). Value: the squares to flash.
+  function easyMoves(st) {
+    const out = new Map(), n = game.n, by = { row: (i) => (i / n) | 0, column: (i) => i % n, color: (i) => game.reg[i] };
+    for (const { l, open } of st.lines) {
+      if (open.length === 1) { out.set('one:' + open[0], open); continue; }
+      if (open.length < 2) continue;
+      for (const kind of ['row', 'column', 'color']) {
+        if (kind === l.kind) continue;
+        const v = by[kind](open[0]);
+        if (!open.every((i) => by[kind](i) === v)) continue;
+        const other = linesOf().find((x) => x.kind === kind && x.id === v);
+        if (other.cells.some((i) => !l.cells.includes(i) && game.marks[i] === 0 && !st.seen[i])) out.set(`fit:${l.kind}${l.id}:${kind}${v}`, open);
+      }
+    }
+    return out;
+  }
+  // Is every mark on the board right? (Nudges only then: from a wrong board they would point the wrong way.)
+  const allRight = () => { if (!game.sol) return false; for (let i = 0; i < geo.N; i++) { const m = game.marks[i]; if ((m === 2 && !isHome(i)) || (m === 1 && isHome(i))) return false; } return true; };
+  // New-move flash (a setting): when a move opens up that was not open before, its squares flash and the phone buzzes
+  // twice. quiet: just remember what is open now (a new board, Undo, Redo, Restart), no flash.
+  function nudge(st, quiet) {
+    if (game.solved || !allRight()) { if (quiet) ui.moves = null; return; }   // keep the last right board's moves
+    const now = easyMoves(st), before = ui.moves;
+    ui.moves = now;
+    if (quiet || !before || settings.help < 2) return;
+    const fresh = [];
+    for (const [k, cells] of now) if (!before.has(k)) fresh.push(...cells);
+    if (fresh.length) flashCells(fresh, true);
+  }
+  // Flash these squares yellow three times; with buzz, the phone buzzes twice (a nudge).
+  function flashCells(cells, buzz) {
+    for (const i of new Set(cells)) { const el = ui.cells[i]; el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); }
+    clearTimeout(ui.nudgeTimer);
+    ui.nudgeTimer = setTimeout(() => { for (const el of ui.cells) el.classList.remove('nudge'); }, 1600);
+    if (!buzz) return;
+    ui.nudges = (ui.nudges || 0) + 1;
+    setTimeout(() => { try { if (navigator.vibrate) navigator.vibrate([35, 70, 35]); } catch (e) {} }, 140);   // after any tap buzz, so it is its own
+  }
+  // The Helper button above the board. Each tap steps Off, 1, 2, Off. Off: no red, no flash (Matt: "on regular I want
+  // it to be with no helper"). 1: clashes and dead ends go red. 2: that, plus new moves flash; stepping to 2 also shows
+  // the easy moves open right now (Matt: "use it in case I'm struggling").
+  const HELPER = [['Helper off', 'Helper off: no dead-end warning, no flash.'], ['Helper 1', 'Helper 1: dead ends turn red.'], ['Helper 2', 'Helper 2: dead ends turn red, plus new moves flash.']];
+  function showHelper() {
+    const b = $('btnHelp'), v = settings.help;
+    b.setAttribute('aria-pressed', v > 0 ? 'true' : 'false');
+    b.dataset.level = v;
+    b.lastElementChild.textContent = HELPER[v][0];
+    b.setAttribute('aria-label', HELPER[v][1] + ' Tap to change.');
+  }
+  function setHelper(v, inSettings) {
+    settings.help = v; showHelper(); save();
+    if (!game) return;
+    repaintAll(); lookAround(true);   // the red comes or goes right away; quiet: moves already open do not flash
+    if (inSettings) return;
+    if (!ui.stuck) say(HELPER[v][1]);
+    if (v === 2 && !ui.stuck) showMovesNow();
+  }
+  function showMovesNow() {
+    if (!game || game.solved) return;
+    if (!allRight()) { say('A mark on the board is off, so nothing to flash.', 'Hint', () => hint(false)); return; }
+    const now = easyMoves(lineState());
+    ui.moves = now;
+    const cells = [...now.values()].flat();
+    if (cells.length) flashCells(cells, true);
+    else say('No easy move right now. Hint can help.', 'Hint', () => hint(false));
+  }
+  $('btnHelp').onclick = () => setHelper((settings.help + 1) % 3);
+  /* ---------- The opossum family above the board: one per color ---------- */
+  // Hanging by its tail = that color still needs its opossum. Sitting up on the branch = placed (eyes closed, happy;
+  // playing dead if it clashes and the Helper is on). Drawn in the hanging opossum's own units (branch at y 17),
+  // shrunk to fit a 40-unit slot. Tap one to see its color flash on the board.
+  const K = 0.46, SLOT = 40, ROW = 110, ABOVE = 42;   // scale, slot width, row height, room above the branch
+  // Tails are ribbons that taper: points [x, y, width] in a slot's own units (branch centre at 0 0, branch 5 thick).
+  // grow: extra width (the outline is the same ribbon a little wider, drawn underneath, so crossings stay clean).
+  function ribbon(pts, grow) {
+    const left = [], right = [];
+    pts.forEach(([x, y, w0], k) => {
+      const w = w0 + grow, a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const nx = -(b[1] - a[1]) / len * w / 2, ny = (b[0] - a[0]) / len * w / 2;
+      left.push(`${(x + nx).toFixed(2)} ${(y + ny).toFixed(2)}`); right.unshift(`${(x - nx).toFixed(2)} ${(y - ny).toFixed(2)}`);
+    });
+    return `M${left.join('L')}L${right.join('L')}Z`;
+  }
+  // The tail wraps the branch (Matt, Nov 29: "their tails aren't actually attached to the stick"): from the back, over
+  // the top, down the front, under, and round again, tapering to the tip. The whole coil is drawn with the branch's
+  // band cut out (that part is behind it), then the front crossings over the branch. Angles: 180 back, 270 top, 360
+  // front, 450 under.
+  const COIL_X = 2.5, COIL_R = 3.6, PITCH = 5.2, TURN0 = 180, TURN1 = 740;
+  function coilPts(from, to) {
+    const out = [];
+    for (let f = from; f <= to + 0.01; f += 10) { const u = (f - TURN0) / (TURN1 - TURN0); out.push([COIL_X + PITCH * (f - TURN0) / 360, COIL_R * Math.sin(f * Math.PI / 180), 2.8 - 1.5 * Math.pow(u, 1.1)]); }
+    return out;
+  }
+  // A piece of tail: outline underneath, pink on top; clip: which clip path; tip: a round end.
+  function tail(pts, clip, tip) {
+    const e = pts[pts.length - 1], cap = (g) => (tip ? `<circle cx="${e[0].toFixed(2)}" cy="${e[1].toFixed(2)}" r="${(e[2] / 2 + g).toFixed(2)}"/>` : '');
+    return `<g${clip ? ` clip-path="url(#${clip})"` : ''}><g fill="#b4677d"><path d="${ribbon(pts, 0.9)}"/>${cap(0.45)}</g><g fill="#eda0b4"><path d="${ribbon(pts, 0)}"/>${cap(0)}</g></g>`;
+  }
+  const COIL = tail(coilPts(TURN0, TURN1), 'pzOff'), COIL_FRONT = tail(coilPts(270, 450), 'pzBand') + tail(coilPts(630, TURN1), 'pzBand', true);
+  // A hanging opossum swings from where its tail leaves the branch; this piece runs from there down to its rump.
+  const FREE = tail(Array.from({ length: 13 }, (_, k) => { const t = k / 12, u = 1 - t; return [u * u * COIL_X + 2 * u * t * (COIL_X + 1) + t * t * 0.4, 2 * u * t * 9 + t * t * 17, 2.8 + 0.4 * t]; }));
+  // Bark: brown, a lighter top edge, a darker underside. mk(offset) gives the path.
+  const bark = (mk, cap) => [['#8a5a3c', 5, 0], ['#a7724c', 1.3, -1.25], ['#6c442d', 1.1, 1.6]].map(([c, w, o]) => `<path d="${mk(o)}" stroke="${c}" stroke-width="${w}" stroke-linecap="${cap}" fill="none"/>`).join('');
+  // Limbs: a bent stroke in the body's color with a dark outline. Hands and feet: a pink palm with four toes
+  // (toes point down the y axis before the turn r). Fur: a few short tufts poking out of the coat.
+  const LIMB = (d, w) => `<path d="${d}" stroke="#55525f" stroke-width="${w + 3}" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="${d}" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+  const TOES = 'M-3.3 2.4L-5.4 7M-1.15 3.4L-1.8 8.8M1.15 3.4L1.8 8.8M3.3 2.4L5.4 7';
+  const PAW = (x, y, r, sc) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${sc || 1})"><path d="${TOES}" stroke="#c0758b" stroke-width="4.4" stroke-linecap="round"/><ellipse rx="5.5" ry="4.9" fill="#c0758b"/><path d="${TOES}" stroke="#f0a6b7" stroke-width="2.7" stroke-linecap="round"/><ellipse rx="4.6" ry="4" fill="#f0a6b7"/></g>`;
+  const FUR = (d) => `<path d="${d}" stroke="#55525f" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+  const LID = (x) => `<g class="lid"><ellipse cx="${x}" cy="34" rx="6.4" ry="7.2" fill="#fbf8f2"/><path d="M${x - 6} 36q6 3.2 12 0" stroke="#55525f" stroke-width="1.6" stroke-linecap="round" fill="none"/></g>`;
+  // A smooth line through some points, as ribbon points; the width runs from w0 to w1.
+  function through(c, w0, w1) {
+    const out = [], n = c.length - 1, at = (k) => c[Math.max(0, Math.min(n, k))];
+    for (let k = 0; k < n; k++) for (let q = 0; q < 6; q++) {
+      const t = q / 6, f = (a, b, d, e) => 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t);
+      out.push([0, 1].map((m) => f(at(k - 1)[m], at(k)[m], at(k + 1)[m], at(k + 2)[m])));
+    }
+    out.push(c[n].slice());
+    return out.map(([x, y], k) => [x, y, w0 + (w1 - w0) * k / (out.length - 1)]);
+  }
+  // Hanging by its tail, upside down: hips by the branch with the hind feet in the air, arms and head dangling (they
+  // follow the swing a beat late), an occasional blink. Drawn in its own units (branch at 60 17), shrunk by K.
+  const hangArt = (lids) => `<g transform="translate(${COIL_X} 0)"><g class="fall"><g class="swing"><g transform="translate(${-COIL_X} 0)">
+      ${FREE}
+      <g transform="scale(${K}) translate(-60 -17)">
+        ${LIMB('M47 63L35 61L31 50', 9)}${PAW(30.5, 46, 160)}${LIMB('M73 63L85 61L89 50', 9)}${PAW(89.5, 46, 200)}
+        <g class="arm l">${LIMB('M46 96L37 103L35 113', 7.4)}${PAW(34.5, 117, 8)}</g><g class="arm r">${LIMB('M74 96L83 103L85 113', 7.4)}${PAW(85.5, 117, -8)}</g>
+        ${FUR('M38.5 68l-4.5 1.5M36.5 77l-4.5 3M81.5 68l4.5 1.5M83.5 77l4.5 3')}
+        <path d="M60 48C71 48 81 56 84 70C87 86 79 101 67 107Q60 110 53 107C41 101 33 86 36 70C39 56 49 48 60 48Z" fill="currentColor" stroke="#55525f" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M60 61C68 61 74 69 75 80C76 92 70 101 60 103C50 101 44 92 45 80C46 69 52 61 60 61Z" fill="#fff" fill-opacity=".55"/>
+        <ellipse cx="70" cy="62" rx="5" ry="8" fill="#fff" fill-opacity=".3" transform="rotate(-30 70 62)"/>
+        <g class="head"><g transform="translate(60 119) rotate(180) scale(.78) translate(-32 -32)"><use href="#possum" width="64" height="64"/>${lids ? LID(21.5) + LID(42.5) : ''}</g></g>
+      </g></g></g></g></g>`;
+  const HANG = hangArt(true);
+  // The big opossum on the main screen, How to play and the win card: the same drawing in grey, on its own branch.
+  $('hero').innerHTML = (`<defs><clipPath id="pzOff"><rect x="-90" y="-300" width="180" height="297.5"/><rect x="-90" y="2.5" width="180" height="297.5"/></clipPath><clipPath id="pzBand"><rect x="-20" y="-2.75" width="40" height="5.5"/></clipPath></defs>
+    <g transform="translate(60 17) scale(${(1 / K).toFixed(4)})" style="color:#a19dae">${bark((o) => `M-25 ${o}H25`, 'round')}
+      <path d="M-19 -2.2c1-3.6 4.6-4.2 6.5-3.6-.6 3-3.5 4.8-6.5 3.6Z" fill="#6fbf73"/><path d="M19 -2.2c-1-3.6-4.6-4.2-6.5-3.6.6 3 3.5 4.8 6.5 3.6Z" fill="#6fbf73"/>
+      <g clip-path="url(#pzOff)">${hangArt(false)}</g>${COIL}${COIL_FRONT}</g>`).replace(/pzOff/g, 'heroOff').replace(/pzBand/g, 'heroBand');
+  // Sitting up on the branch = home (eyes closed, happy; X eyes and tongue out when playing dead): haunches, feet over
+  // the front of the branch, hands at the chest. Its tail hangs down behind the branch and comes along when it jumps
+  // (Matt: "their feet seem to be staying stuck on the branch when they jump": that was the wrapped tail staying put).
+  const SIT_TAIL = tail(through([[2, -3], [3, 3], [4.2, 8], [3.6, 12.2], [1.4, 14.8], [-1.2, 14.2], [-1.6, 12.2], [-0.2, 11.3]], 3.1, 1.2), null, true);
+  const sitArt = (cheer) => `<g clip-path="url(#pzOff)"><g class="sit-move"><g class="wag">${SIT_TAIL}</g></g></g>
+    <g class="sit-move"><g transform="scale(${K}) translate(-60 -17)">
+      ${cheer ? `<g class="wave l">${LIMB('M48 -27L39 -41L35 -55', 7.4)}${PAW(34.5, -59, 172, 0.95)}</g><g class="wave r">${LIMB('M72 -27L81 -41L85 -55', 7.4)}${PAW(85.5, -59, 188, 0.95)}</g>` : ''}
+      ${FUR('M40 -14l-4.5 2M38.5 -5l-4.5 3M80 -14l4.5 2M81.5 -5l4.5 3')}
+      <path d="M60 -42C69 -42 76 -33 79 -21C83 -5 83 9 73 14Q60 18 47 14C37 9 37 -5 41 -21C44 -33 51 -42 60 -42Z" fill="currentColor" stroke="#55525f" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M60 -31C67 -31 72 -23 73 -12C74 -1 69 9 60 11C51 9 46 -1 47 -12C48 -23 53 -31 60 -31Z" fill="#fff" fill-opacity=".55"/>
+      <ellipse cx="71" cy="-27" rx="4.5" ry="7.5" fill="#fff" fill-opacity=".3" transform="rotate(-28 71 -27)"/>
+      <g class="leg l"><ellipse cx="43" cy="4" rx="9.5" ry="11" fill="currentColor" stroke="#55525f" stroke-width="2.6" transform="rotate(14 43 4)"/>${PAW(41, 14.5, 4)}</g>
+      <g class="leg r"><ellipse cx="77" cy="4" rx="9.5" ry="11" fill="currentColor" stroke="#55525f" stroke-width="2.6" transform="rotate(-14 77 4)"/>${PAW(79, 14.5, -4)}</g>
+      ${cheer ? '' : `${LIMB('M49 -27L43 -14L51 -6', 7.4)}${PAW(54, -4, -68, 0.9)}${LIMB('M71 -27L77 -14L69 -6', 7.4)}${PAW(66, -4, 68, 0.9)}`}
+      <circle class="eyes-dead" cx="60" cy="-46" r="27" style="fill:var(--danger)" opacity=".85"/>
+      <g transform="translate(60 -47) scale(.78) translate(-32 -32)"><use href="#pz-face"/>
+        <path class="eyes-happy" d="M16 36.5q5.5-6.5 11 0M37 36.5q5.5-6.5 11 0" stroke="#1d1b25" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path class="eyes-dead" d="M17.5 30.5l8 8m0-8-8 8M38.5 30.5l8 8m0-8-8 8" stroke="#1d1b25" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+        <path class="eyes-dead" d="M35.5 57.5c2.6-.6 5.2.6 5.8 3 .5 2.2-2.9 3-4.3 1.4-1-1.1-1.5-2.7-1.5-4.4Z" fill="#e8517d"/></g></g></g>
+    <g transform="scale(${K}) translate(-60 -17)"><path class="heart" d="M60 -92c-3-6-13-4-11 3 1 4 6 7 11 11 5-4 10-7 11-11 2-7-8-9-11-3Z" fill="#ee6b8f"/></g>`;
+  const SIT = sitArt(false);
+  // The win card's opossum: sitting on a little branch, arms up and waving, jumping, with a slowly turning sunburst.
+  $('winHero').innerHTML = (`<defs><clipPath id="pzOff"><rect x="-90" y="-300" width="180" height="297.5"/><rect x="-90" y="2.5" width="180" height="297.5"/></clipPath></defs>
+    <g class="rays">${Array.from({ length: 12 }, (_, k) => { const a = k * Math.PI / 6, b = a + 0.17, R = 30; return `<path d="M0 -18L${(Math.cos(a) * R).toFixed(1)} ${(-18 + Math.sin(a) * R).toFixed(1)}L${(Math.cos(b) * R).toFixed(1)} ${(-18 + Math.sin(b) * R).toFixed(1)}Z" fill="#ffd95e" opacity=".55"/>`; }).join('')}</g>
+    ${bark((o) => `M-20 ${o}H20`, 'round')}<path d="M-17 -2.2c1-3.6 4.6-4.2 6.5-3.6-.6 3-3.5 4.8-6.5 3.6Z" fill="#6fbf73"/>
+    ${sitArt(true)}`).replace(/pzOff/g, 'winOff');
+  // Draw the family to fit a box of w x h pixels: one, two or three branches, whichever makes the opossums biggest.
+  function drawFamily(w, h) {
+    const fam = $('family'), n = game.n;
+    fam.style.display = h < 54 ? 'none' : '';
+    if (h < 54) return;
+    let best = null;
+    for (let rows = 1; rows <= 3; rows++) {
+      const per = Math.ceil(n / rows), vw = per * SLOT + 8, vh = rows * ROW, sc = Math.min(w / vw, h / vh);
+      if (!best || sc > best.sc * 1.02) best = { rows, per, vw, vh, sc };
+    }
+    const { rows, per, vw, vh } = best;
+    const order = Array.from({ length: n }, (_, a) => a).sort((a, b) => game.colors[a] - game.colors[b]);
+    // pzOff: everything but the branch's band (what is behind the branch); pzBand: the band, a hair wider (the front).
+    let out = '<defs><clipPath id="pzOff"><rect x="-90" y="-300" width="180" height="297.5"/><rect x="-90" y="2.5" width="180" height="297.5"/></clipPath><clipPath id="pzBand"><rect x="-20" y="-2.75" width="40" height="5.5"/></clipPath></defs>';
+    for (let r = 0; r < rows; r++) {
+      const these = order.slice(r * per, (r + 1) * per), y = r * ROW + ABOVE, x0 = 2, x2 = vw - 2, sag = 3;
+      const yAt = (x) => { const t = (x - x0) / (x2 - x0); return y + 4 * sag * t * (1 - t); };
+      out += '<g class="row">' + bark((o) => `M${x0} ${y + o}Q${vw / 2} ${y + 2 * sag + o} ${x2} ${y + o}`, 'round');
+      out += `<path d="M${vw * 0.08} ${y - 1}c2-6 8-7 11-6-1 5-6 8-11 6Z" fill="#6fbf73"/><path d="M${vw * 0.9} ${yAt(vw * 0.9) - 1}c-2-6-8-7-11-6 1 5 6 8 11 6Z" fill="#6fbf73"/>`;
+      const start = 4 + (per - these.length) * SLOT / 2;
+      these.forEach((a, j) => {
+        const x = start + SLOT * (j + 0.5), tilt = Math.atan2(yAt(x + 1) - yAt(x - 1), 2) * 180 / Math.PI;
+        out += `<g class="pz" data-a="${a}" transform="translate(${x.toFixed(2)} ${yAt(x).toFixed(2)})" style="--d:${((j * 0.37 + r * 0.6) % 2.6).toFixed(2)}s;--j:${j};--jf:${(these.length > 1 ? j / (these.length - 1) : 0).toFixed(3)}">
+          <rect x="-${SLOT / 2}" y="-${ABOVE}" width="${SLOT}" height="${ROW - 2}" fill="transparent"/>
+          <g class="hang"><g clip-path="url(#pzOff)">${HANG}</g><g transform="rotate(${tilt.toFixed(2)})">${COIL}${COIL_FRONT}</g></g>
+          <g class="sit">${SIT}</g></g>`;
+      });
+      out += '</g>';
+    }
+    fam.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+    fam.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    fam.innerHTML = out;
+    updatePerch(true);
+  }
+  // Play one of a family opossum's moves (a class on it for ms), restarting it if it is already playing.
+  function famPlay(g, k, ms) { g.classList.remove('pop', 'drop'); void g.getBoundingClientRect(); g.classList.add(k); clearTimeout(g._t); g._t = setTimeout(() => g.classList.remove(k), ms); }
+  // Which colors have their opossum; the count line; who just got home (they flip up, with a little heart).
+  function updatePerch(quiet) {
+    if (!game) return;
+    const n = game.n, has = new Array(n).fill(0), dead = new Array(n).fill(false);
+    for (let i = 0; i < geo.N; i++) if (game.marks[i] === 2) { const a = game.reg[i]; has[a]++; if (ui.clash[i]) dead[a] = true; }
+    const home = has.filter((x) => x > 0).length, prev = ui.prevHome;
+    for (const g of $('family').querySelectorAll('.pz')) {
+      const a = +g.dataset.a;
+      g.style.color = areaHex(a);
+      g.classList.toggle('perched', has[a] > 0);
+      g.classList.toggle('dead', dead[a]);
+      if (!quiet && prev && has[a] > 0 && !(prev[a] > 0)) famPlay(g, 'pop', 1600);    // flips up onto the branch
+      if (!quiet && prev && !(has[a] > 0) && prev[a] > 0) famPlay(g, 'drop', 2000);   // slips off and swings
+    }
+    if (!quiet) ui.prevHome = has;
+    const clashing = ui.clash ? ui.clash.reduce((t, v) => t + v, 0) : 0;   // so it never looks finished when it isn't
+    $('perchCount').innerHTML = game.solved ? '<b>All home!</b>' : `<b>${n - home}</b> to go &middot; ${home} home` + (clashing ? ` &middot; <span class="clashing">${clashing} clashing</span>` : '');
+  }
+  // Tap an opossum in the family: its color flashes on the board (no buzz).
+  $('family').addEventListener('click', (e) => {
+    const g = e.target.closest && e.target.closest('.pz');
+    if (!g || !game) return;
+    const a = +g.dataset.a, cells = [];
+    for (let i = 0; i < geo.N; i++) if (game.reg[i] === a) cells.push(i);
+    flashCells(cells, false);
+  });
+
+  // After any change to the board: the stuck notice, and new-move flashes (unless quiet).
+  function lookAround(quiet) { if (!game) return; const st = lineState(); checkStuck(st); nudge(st, quiet); }
+
+  function changed(kind, quiet) {
+    clearHint(); say('');
+    game.started = true;
+    if (game.caught && game.caught.length) game.caught = game.caught.filter((i) => (game.marks[i] === 2 && !isHome(i)) || (game.marks[i] === 1 && isHome(i)));   // fixed ones can count again later
+    const was = game.solved;
+    game.solved = isSolved();
+    refresh();
+    $('perch').classList.toggle('party', game.solved);
+    if (game.solved && !was) won(); else { feedback(kind); if (!game.solved) { $('win').hidden = true; board.classList.remove('won'); } }
+    lookAround(quiet);
+    runClock();
+    save();
+  }
+  function undo() {
+    if (!game || !game.history.length) return;
+    game.future.push(packMarks(game));   // so Redo can bring it back
+    unpackMarks(game, game.history.pop());
+    game.maybe = -1;   // taking a move back is not a slip
+    clearHint(); game.solved = isSolved();
+    $('win').hidden = true; board.classList.remove('won'); $('perch').classList.remove('party'); $('burst').hidden = true;
+    refresh(); say(''); feedback('clear'); lookAround(true); runClock(); save();
+  }
+  // Redo: puts back what Undo took away, one step at a time, until a new move is made.
+  function redo() {
+    if (!game || !game.future.length) return;
+    game.history.push(packMarks(game));
+    unpackMarks(game, game.future.pop());
+    game.maybe = -1;
+    changed('clear', true);
+  }
+  // Restart keeps the opossums that came with the puzzle, and keeps the slip count (no free do-overs).
+  function restart() {
+    if (!game || packMarks(game) === ui.fresh) return;
+    settle(-1);
+    pushUndo();
+    unpackMarks(game, ui.fresh);
+    changed('clear', true);
+    game.started = false; game.elapsed = 0; ui.runFrom = 0; showClock();   // the clock waits for the first move again
+    say('Board cleared.', 'Undo', undo); save();
+  }
+
+  /* ---------- 5. Drawing ---------- */
+  const tilt = (i) => ((i * 37) % 17) - 8;   // each X leans its own way, like a hand drew it
+  const markSvg = (kind, i) => kind === 'p' ? '<svg class="mk p" viewBox="0 0 64 64"><use href="#possum"/></svg>'
+    : kind === 'd' ? '<svg class="mk p" viewBox="0 0 64 64"><use href="#possum-dead"/></svg>'
+    : kind ? `<svg class="mk x${kind === 'a' ? ' auto' : ''}" viewBox="0 0 24 24" style="rotate:${tilt(i)}deg"><use href="#mark-${settings.marks === 'dot' ? 'dot' : 'x'}"/></svg>` : '';
+
+  function buildBoard() {
+    const n = game.n;
+    board.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+    board.textContent = '';
+    ui.cells = [];
+    for (let i = 0; i < n * n; i++) {
+      const d = document.createElement('div');
+      d.className = 'cell' + (game.given[i] ? ' given' : '');
+      d.setAttribute('role', 'gridcell');
+      d.style.background = areaHex(game.reg[i]);
+      d.style.setProperty('--d', (((i / n) | 0) + (i % n)) * 45 + 'ms');
+      board.appendChild(d);
+      ui.cells.push(d);
+    }
+    layout();
+  }
+  // The board is the biggest square that fits; its size is a whole number of pixels per square so lines stay crisp.
+  function layout() {
+    if (!game) return;
+    const n = game.n, st = $('stage');
+    const BAR = 50;   // the perch's top row (count and Flash button) always shows
+    const size = Math.max(n * 16, Math.floor((Math.min(st.clientWidth, st.clientHeight - BAR) - 6) / n) * n);
+    wrap.style.width = wrap.style.height = size + 'px';
+    ui.px = size / n;
+    const spare = st.clientHeight - size - 4, perch = $('perch');   // room above the board for the count, Flash and the family
+    perch.style.width = size + 'px';
+    drawFamily(size, Math.min(spare - BAR - 6, 230));
+    // thick lines between areas, drawn once on top of the squares
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const i = r * n + c;
+      if (c < n - 1 && game.reg[i] !== game.reg[i + 1]) d += `M${c + 1} ${r}v1`;
+      if (r < n - 1 && game.reg[i] !== game.reg[i + n]) d += `M${c} ${r + 1}h1`;
+    }
+    const w = Math.max(2, Math.min(4.6, ui.px * 0.085));
+    $('lines').setAttribute('viewBox', `0 0 ${n} ${n}`);
+    $('lines').innerHTML = `<path d="${d}" stroke-width="${w}"/><rect x="0" y="0" width="${n}" height="${n}" rx="${10 / ui.px}" stroke-width="${w + 0.8}"/>`;
+  }
+  function paintCell(i) {
+    const m = game.marks[i], el = ui.cells[i];
+    const kind = m === 2 ? (ui.clash[i] ? 'd' : 'p') : m === 1 ? (game.auto[i] ? 'a' : 'x') : '';
+    if (el._kind === kind) return;
+    el._kind = kind;
+    el.innerHTML = markSvg(kind, i);
+    el.classList.toggle('clash', kind === 'd');
+  }
+  // Redraw whatever changed, plus the counters and button states.
+  function refresh() {
+    let found = 0;
+    for (let i = 0; i < geo.N; i++) { ui.clash[i] = game.marks[i] === 2 && seenByPossum(i) ? 1 : 0; if (game.marks[i] === 2) found++; }
+    for (let i = 0; i < geo.N; i++) paintCell(i);
+    $('lvl').textContent = game.stage ? 'Level ' + game.stage : 'Free play';
+    $('what').textContent = `${game.n}×${game.n} · ${LEVELS[game.level] || 'Custom'}`;
+    $('found').textContent = `${found} of ${game.n}`;
+    updatePerch(!ui.prevHome);
+    if (!ui.prevHome) { const n0 = game.n, h0 = new Array(n0).fill(0); for (let i = 0; i < geo.N; i++) if (game.marks[i] === 2) h0[game.reg[i]]++; ui.prevHome = h0; }
+    $('btnUndo').disabled = !game.history.length;
+    $('btnRedo').disabled = !game.future.length;
+    $('btnHint').disabled = game.solved;
+    $('btnRestart').disabled = packMarks(game) === ui.fresh;
+    showClock();
+    if (!ui.note && !inProgress() && !game.solved) say(game.givens.length ? 'One opossum is already home (gold pin). Tap for an X, double-tap for an opossum.' : 'Tap for an X, double-tap for an opossum. Drag to paint X\'s.', null, null, true);
+  }
+  function repaintAll() { for (const el of ui.cells) el._kind = null; for (let i = 0; i < geo.N; i++) { ui.cells[i].style.background = areaHex(game.reg[i]); paintCell(i); } updatePerch(true); }
+  function applyTheme() {
+    document.documentElement.dataset.theme = settings.theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = THEMES[settings.theme].bar;
+    if (game) repaintAll();
+  }
+
+  // The one message line under the board. An optional button sits at its right end.
+  function say(text, button, onPress, soft) {
+    ui.note = text && !soft ? text : '';
+    $('noteText').textContent = text || '';
+    $('noteText').className = soft ? 'soft' : '';
+    const b = $('noteBtn');
+    b.hidden = !button;
+    b.textContent = button || '';
+    ui.noteAction = onPress || null;
+  }
+
+  // Clock: counts only while the page is showing and the puzzle is under way.
+  const fmt = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function showClock() { $('clock').hidden = !settings.timer; $('clock').textContent = fmt(elapsedNow()); }
+  function runClock() {
+    const should = game && game.started && !game.solved && !document.hidden && $('home').hidden;
+    if (should && !ui.runFrom) ui.runFrom = performance.now();
+    if (!should && ui.runFrom) { game.elapsed += performance.now() - ui.runFrom; ui.runFrom = 0; }
+  }
+  setInterval(() => { if (ui.runFrom && settings.timer) showClock(); }, 500);
+  document.addEventListener('visibilitychange', () => { runClock(); if (document.hidden) save(); });
+  window.addEventListener('pagehide', () => { runClock(); save(); });
+  window.addEventListener('resize', layout);
+
+  /* ---------- 6. Touch and mouse on the board ---------- */
+  // Tap or double-tap a square (see tapSquare). Drag = paint X's (or wipe X's, if the drag starts on an X). One drag is one undo step.
+  function squareAt(x, y) {
+    const b = board.getBoundingClientRect(), n = game.n;
+    const c = Math.floor((x - b.left) / (b.width / n)), r = Math.floor((y - b.top) / (b.height / n));
+    return r < 0 || c < 0 || r >= n || c >= n ? -1 : r * n + c;
+  }
+  // A swipe keeps to the row or column it sets off along, however the finger drifts: the square on that line
+  // nearest the finger (past either end of the line, the end square).
+  function lineSquare(g, x, y) {
+    const b = board.getBoundingClientRect(), n = game.n, r0 = (g.start / n) | 0, c0 = g.start % n;
+    const clamp = (v) => Math.max(0, Math.min(n - 1, v));
+    if (g.axis === 'row') return r0 * n + clamp(Math.floor((x - b.left) / (b.width / n)));
+    return clamp(Math.floor((y - b.top) / (b.height / n))) * n + c0;
+  }
+  function paintDrag(i) {
+    const g = ui.drag;
+    if (i < 0 || g.mode === 'none') return;
+    if (g.mode === 'x' && game.marks[i] === 0) { game.marks[i] = 1; game.auto[i] = 0; g.count++; paintCell(i); }
+    if (g.mode === 'wipe' && game.marks[i] === 1) { game.marks[i] = 0; game.auto[i] = 0; g.count++; paintCell(i); }
+  }
+  board.addEventListener('pointerdown', (e) => {
+    if (!game || game.solved || ui.drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const i = squareAt(e.clientX, e.clientY);
+    if (i < 0) return;
+    ui.drag = { id: e.pointerId, start: i, last: i, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mode: null, axis: null, count: 0 };
+    try { board.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+  board.addEventListener('pointermove', (e) => {
+    const g = ui.drag;
+    if (!g || g.id !== e.pointerId) return;
+    const i = squareAt(e.clientX, e.clientY);
+    if (g.mode === null) {
+      if (i === g.start || i < 0) return;   // still a tap until the finger reaches another square
+      const m = game.marks[g.start];
+      g.mode = m === 0 ? 'x' : m === 1 ? 'wipe' : 'none';
+      if (g.mode !== 'none') { g.keepFuture = game.future; settle(-1); pushUndo(); clearHint(); paintDrag(g.start); }
+    }
+    // which line: the way the finger has mostly gone, once it has gone half a square (a short wobble does not decide)
+    if (!g.axis) {
+      const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < ui.px * 0.5) return;
+      g.axis = Math.abs(dx) >= Math.abs(dy) ? 'row' : 'col';
+    }
+    // walk from the last point so a fast finger skips nothing, keeping to the line
+    const steps = Math.max(1, Math.ceil(Math.hypot(e.clientX - g.x, e.clientY - g.y) / (ui.px / 3)));
+    for (let s = 1; s <= steps; s++) paintDrag(lineSquare(g, g.x + (e.clientX - g.x) * s / steps, g.y + (e.clientY - g.y) * s / steps));
+    g.x = e.clientX; g.y = e.clientY; g.last = i;
+  });
+  const endDrag = (e, cancelled) => {
+    const g = ui.drag;
+    if (!g || g.id !== e.pointerId) return;
+    ui.drag = null;
+    if (g.mode === null) { if (!cancelled) tapSquare(g.start); return; }
+    if (g.count) changed('x'); else if (g.mode !== 'none') { game.history.pop(); game.future = g.keepFuture || []; }   // a swipe that changed nothing keeps Redo
+  };
+  board.addEventListener('pointerup', (e) => endDrag(e, false));
+  board.addEventListener('pointercancel', (e) => endDrag(e, true));
+  // Desktop extra: right-click puts an opossum straight down (or picks it up).
+  board.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (e.pointerType && e.pointerType !== 'mouse') return;   // a long press on a phone does nothing special
+    const i = game && !game.solved ? squareAt(e.clientX, e.clientY) : -1;
+    if (i < 0) return;
+    ui.drag = null;
+    if (game.given[i]) { refuse(i); return; }
+    settle(i);
+    pushUndo();
+    if (game.maybe === i) game.maybe = -1;
+    if (game.marks[i] === 2) removePossum(i); else placePossum(i);
+    changed('possum');
+  });
+
+  /* ---------- 7. Hints ---------- */
+  const rowCol = (i) => [(i / game.n) | 0, i % game.n];
+  const list = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+  const groupName = (g) => (g < game.n ? 'row ' + (g + 1) : g < 2 * game.n ? 'column ' + (g - game.n + 1) : 'the ' + areaName(g - 2 * game.n) + ' area');
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  const areasIn = (mask) => { const out = []; for (let a = 0; a < game.n; a++) if ((mask >>> a) & 1) out.push(a); return out; };
+
+  // Turn a solver step into one short sentence, plus the squares to light up around it.
+  function explain(s) {
+    const n = game.n, here = s.cells.length > 1 ? 'on any of these' : 'here';
+    let text = '', near = [];
+    const groupCells = (g) => geo.cells[g];
+    switch (s.tech) {
+      case 'wrongPossum': {
+        if (s.clash >= 0) {
+          const [r1, c1] = rowCol(s.cells[0]), [r2, c2] = rowCol(s.clash);
+          const how = r1 === r2 ? 'share row ' + (r1 + 1) : c1 === c2 ? 'share column ' + (c1 + 1) : game.reg[s.cells[0]] === game.reg[s.clash] ? 'share the ' + areaName(game.reg[s.clash]) + ' area' : 'are touching';
+          text = `These two opossums ${how}. This one has to go.`; near = [s.clash];
+        } else text = 'This opossum is in the wrong square. Take it off.';
+        break;
+      }
+      case 'wrongX': text = 'This X is on a square that needs an opossum. Clear it.'; break;
+      case 'basic': text = 'This opossum rules out the rest of its row, column and area, and every square touching it.'; near = [s.possum]; break;
+      case 'single': text = `${cap(groupName(s.g))} has only one open square left.`; near = groupCells(s.g); break;
+      case 'confine': text = `${cap(groupName(s.g))}'s open squares are all in ${groupName(s.into)}, so the rest of ${groupName(s.into)} is out.`; near = groupCells(s.g); break;
+      case 'block': text = `An opossum ${here} would leave ${groupName(s.g)} with no open square.`; near = groupCells(s.g); break;
+      case 'pair': case 'group': {
+        const lines = (s.axis ? 'columns ' : 'rows ') + list(s.lines.map((l) => l + 1)), areas = areasIn(s.areas);
+        const names = 'the ' + list(areas.map(areaName)) + ' areas';
+        text = s.owner === 'areas' ? `${cap(names)} fit inside ${lines}, so the rest of those ${s.axis ? 'columns' : 'rows'} is out.` : `${cap(lines)} only have room in ${names}, so the rest of those areas is out.`;
+        near = s.owner === 'areas' ? areas.flatMap((a) => groupCells(2 * n + a)) : s.lines.flatMap((l) => groupCells(s.axis * n + l));
+        break;
+      }
+      case 'chain': text = `An opossum here leads to a dead end: ${groupName(s.g)} runs out of squares.`; near = groupCells(s.g); break;
+      case 'reveal': text = 'This one takes long logic, so here it is: an opossum goes here.'; break;
+    }
+    return { text, near };
+  }
+  function clearHint() {
+    if (!ui.hint) return;
+    ui.hint = null;
+    board.classList.remove('hinting');
+    for (const el of ui.cells) el.classList.remove('ht', 'hc');
+    say('');
+  }
+  // Same as pressing Hint. With apply, it also makes the move. Returns what the test hook reports.
+  function hint(apply) {
+    if (!game || game.solved) return null;
+    if (!game.sol) { say('This board has no answer.'); return { text: 'This board has no answer.', cells: [], action: 'x' }; }
+    settle(-1);
+    const s = Core.nextHint(geo, game.marks, game.sol);
+    if (!s) return null;
+    if (s.action === 'remove') {   // Hint had to point out a wrong mark: that is a slip, once per square
+      game.caught = game.caught || [];
+      for (const i of s.cells) if (!game.caught.includes(i)) { game.caught.push(i); game.slips++; }
+    }
+    const { text, near } = explain(s);
+    const out = { text, cells: s.cells.map(rowCol), action: s.action };
+    if (!ui.hint) game.hints++;   // looking at the same hint twice counts once
+    clearHint();
+    if (apply) { doStep(s); say(text); ui.note = ''; return out; }
+    ui.hint = s;
+    board.classList.add('hinting');
+    for (const i of near) ui.cells[i].classList.add('hc');
+    for (const i of s.cells) ui.cells[i].classList.add('ht');
+    say(text, s.action === 'possum' ? 'Place it' : s.action === 'remove' ? 'Fix it' : 'Mark X', () => { const step = ui.hint; if (step) { clearHint(); doStep(step); } });
+    feedback('hint');
+    save();
+    return out;
+  }
+  function doStep(s) {
+    pushUndo();
+    if (s.action === 'possum') placePossum(s.cells[0]);
+    else if (s.action === 'remove') { const i = s.cells[0]; if (game.marks[i] === 2) removePossum(i); else { game.marks[i] = 0; game.auto[i] = 0; } }
+    else for (const i of s.cells) if (game.marks[i] === 0) { game.marks[i] = 1; game.auto[i] = 0; }
+    changed(s.action === 'possum' ? 'possum' : s.action === 'remove' ? 'clear' : 'x');
+  }
+
+  /* ---------- 8. Puzzle maker (never freezes the page) ---------- */
+  // Puzzles are made in short slices with pauses between, and the next one is made ahead of time while you play.
+  // On boards bigger than 12, if a puzzle is slow to come, it gets one opossum placed from the start (a "given").
+  const Maker = (() => {
+    const ready = new Map();   // "size-difficulty" -> a puzzle waiting to be played
+    let warming = '', job = 0;
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    async function produce(n, level, slice, gap, alive) {
+      const patience = n > 12 ? (gap ? 5000 : 1200) : Infinity;   // work time before a given is allowed
+      let t0 = performance.now(), worked = 0;
+      const breathe = async () => { worked += performance.now() - t0; await pause(gap); t0 = performance.now(); return !alive || alive(); };
+      for (;;) {
+        const it = Core.attempt(n, Math.random, level, worked > patience ? 1 : 0);
+        for (;;) {
+          const s = it.next();
+          if (s.done) { if (s.value && s.value.level === level) return s.value; break; }
+          if (performance.now() - t0 > slice && !(await breathe())) return null;
+        }
+        if (performance.now() - t0 > slice && !(await breathe())) return null;
+      }
+    }
+    return {
+      fresh: (n, level) => produce(n, level, 14, 0),
+      async get(n, level) {
+        const key = n + '-' + level, p = ready.get(key);
+        if (p) { ready.delete(key); return p; }
+        job++; warming = '';   // stop any background work and make this one at full speed
+        return produce(n, level, 14, 0);
+      },
+      // quietly make the next puzzle while the player is busy with this one
+      async warm(n, level) {
+        const key = n + '-' + level;
+        if (ready.has(key) || warming === key) return;
+        const mine = ++job; warming = key;
+        await pause(600);
+        const p = mine === job ? await produce(n, level, 5, 45, () => mine === job) : null;
+        if (p) ready.set(key, p);
+        if (mine === job) warming = '';
+      },
+      giveBack(p) { const key = p.n + '-' + p.level; if (p.level && !ready.has(key)) ready.set(key, p); },
+    };
+  })();
+
+  // What the next puzzle should be: the current level's plan, or the free-play choices.
+  const spec = (stage) => (settings.mode === 'levels' ? levelPlan(stage || settings.stage) : { size: settings.size, difficulty: settings.level });
+  const warmNext = () => { const s = spec(settings.mode === 'levels' && game && game.stage === settings.stage ? settings.stage + 1 : settings.stage); Maker.warm(s.size, s.difficulty); };
+  let asking = 0;   // newest request for a new board wins
+  async function newPuzzle() {
+    const mine = ++asking, s = spec(), stage = settings.mode === 'levels' ? settings.stage : null;
+    const slow = setTimeout(() => { if (mine === asking) $('making').hidden = false; }, 160);
+    const p = await Maker.get(s.size, s.difficulty);
+    clearTimeout(slow);
+    if (mine !== asking) { Maker.giveBack(p); return; }
+    $('making').hidden = true; $('ask').hidden = true;
+    ui.note = '';
+    useGame(makeGame(p, stage));
+    say(''); refresh(); save();
+    if (!$('home').hidden) refreshHome();
+    warmNext();
+  }
+  // Never wipe a puzzle that is under way without asking first.
+  let pending = null;
+  function leaveThen(run, onStay) {
+    if (!inProgress()) { run(); return; }
+    pending = { run, onStay };
+    $('ask').hidden = false;
+  }
+  $('askStay').onclick = () => { $('ask').hidden = true; const p = pending; pending = null; if (p && p.onStay) p.onStay(); };
+  $('askGo').onclick = () => { $('ask').hidden = true; const p = pending; pending = null; if (p) p.run(); };
+
+  /* ---------- 9. Buttons and panels ---------- */
+  function showWin() {
+    const step = ratingStep(game.slips), r = RATINGS[step], w = game.words || (game.words = winWords());
+    $('winKick').textContent = game.stage ? `Level ${game.stage} solved!` : 'Solved!';
+    $('winTitle').textContent = w.cheer;
+    $('winLine').textContent = w.line;
+    const chip = (text, kind) => `<span${kind ? ` class="${kind}"` : ''}>${text}</span>`;
+    const bits = [chip(r.title + (tally[step] > 1 ? ` ×${tally[step]}` : ''), 'gold'), chip(game.slips === 0 ? 'No slips' : game.slips === 1 ? '1 slip' : game.slips + ' slips'), chip(game.hints === 0 ? 'No hints' : game.hints === 1 ? '1 hint' : game.hints + ' hints')];
+    if (settings.timer) bits.push(chip(fmt(game.elapsed)));
+    if (game.slips === 0 && streak >= 2) bits.push(chip(`${streak} clean in a row`, 'hot'));
+    if (game.newBest) bits.push(chip('New best level!', 'hot'));
+    $('winStats').innerHTML = bits.join('');
+    const levels = !!game.stage;
+    $('winNext').textContent = levels ? 'Next level' : 'Next puzzle';
+    for (const k of [3, 5, 10]) $('skip' + k).hidden = !levels;
+    const card = $('win'); card.hidden = true; void card.offsetWidth; card.hidden = false;   // replay the card's entrance
+  }
+  // Confetti for a win: paper bits in the board's own colors, thrown up from both lower corners. They flutter, fall
+  // and fade in about three seconds. Not with "reduce motion" on.
+  function confetti() {
+    const cv = $('confetti');
+    if (!cv || !cv.getContext || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, cx = cv.getContext('2d');
+    cv.width = W * dpr; cv.height = H * dpr; cv.hidden = false;
+    const cols = [...new Set(Array.from({ length: game.n }, (_, a) => areaHex(a)))].concat(['#ffd400', '#ee6b8f', '#ffffff']), bits = [];
+    for (let k = 0; k < 150; k++) {
+      const left = k % 2 === 0, a = 0.2 + Math.random() * 0.95, sp = (9 + Math.random() * 12) * (0.55 + Math.min(1.2, W / 700));
+      bits.push({ x: left ? -8 : W + 8, y: H * (0.5 + Math.random() * 0.4), vx: (left ? 1 : -1) * Math.sin(a) * sp, vy: -Math.cos(a) * sp * 1.35, w: 6 + Math.random() * 6, h: 9 + Math.random() * 8, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4, f: Math.random() * 6.28, c: cols[k % cols.length], round: k % 5 === 0 });
+    }
+    // fireworks: a rocket goes up with a sparkly trail and bursts into the board's colors, five of them
+    const shows = [0.12, 0.45, 0.78, 1.15, 1.6].map((at, k) => ({ at, x: W * (0.18 + ((k * 0.37 + Math.random() * 0.2) % 0.64)), y: H * (0.12 + Math.random() * 0.3), c: cols[(k * 3 + 1) % (cols.length - 3)], done: false, sparks: [] }));
+    const t0 = performance.now(); let last = t0;
+    ui.confetti = (ui.confetti || 0) + 1;
+    const mine = ui.confetti;
+    const run = (now) => {
+      const dt = Math.min(34, now - last) / 16.7, age = (now - t0) / 1000; last = now;
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+      if (age > 3.8 || mine !== ui.confetti || !game || !game.solved) { cv.hidden = true; return; }
+      for (const f of shows) {
+        const up = (age - f.at) / 0.42;
+        if (up < 0) continue;
+        if (up < 1) {   // the rocket on its way up
+          const e = 1 - Math.pow(1 - up, 2), rx = f.x + Math.sin(up * 9) * 3, ry = H * 0.82 + (f.y - H * 0.82) * e;
+          cx.globalAlpha = 1; cx.fillStyle = '#fff3b0'; cx.beginPath(); cx.arc(rx, ry, 3.2, 0, 6.29); cx.fill();
+          for (let q = 1; q < 6; q++) { cx.globalAlpha = 0.5 - q * 0.08; cx.beginPath(); cx.arc(rx + (Math.random() - 0.5) * 3, ry + q * 7, 2.2 - q * 0.3, 0, 6.29); cx.fill(); }
+        } else if (!f.done) {   // bang
+          f.done = true;
+          for (let q = 0; q < 96; q++) { const a = (q / 96) * 6.283 + Math.random() * 0.1, sp = (3.2 + Math.random() * 4.4) * (0.8 + Math.min(0.5, W / 1400)); f.sparks.push({ x: f.x, y: f.y, px: f.x, py: f.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1.1 + Math.random() * 0.8, c: q % 6 === 0 ? '#ffffff' : f.c }); }
+        }
+        for (const p of f.sparks) {
+          const t = age - f.at - 0.42;
+          if (t > p.life) continue;
+          p.px = p.x; p.py = p.y; p.vy += 0.07 * dt; p.vx *= Math.pow(0.965, dt); p.vy *= Math.pow(0.965, dt); p.x += p.vx * dt; p.y += p.vy * dt;
+          cx.globalAlpha = Math.max(0, 1 - t / p.life) * (0.75 + 0.25 * Math.sin(age * 40 + p.life * 9));
+          cx.strokeStyle = p.c; cx.lineWidth = 3.4; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(p.px, p.py); cx.lineTo(p.x, p.y); cx.stroke();
+        }
+      }
+      cx.globalAlpha = Math.max(0, Math.min(1, (3.8 - age) * 1.4));
+      for (const b of bits) {
+        b.vy += 0.34 * dt; b.vx *= Math.pow(0.985, dt); b.vy *= Math.pow(0.992, dt); b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; b.f += 0.24 * dt;
+        const flip = Math.cos(b.f);   // paper turning over as it falls
+        cx.save(); cx.translate(b.x, b.y); cx.rotate(b.r); cx.fillStyle = b.c;
+        if (b.round) { cx.beginPath(); cx.ellipse(0, 0, b.w / 2, Math.abs(flip) * b.w / 2 + 0.6, 0, 0, 6.29); cx.fill(); } else cx.fillRect(-b.w / 2, -b.h / 2 * flip, b.w, b.h * flip);
+        cx.restore();
+      }
+      requestAnimationFrame(run);
+    };
+    requestAnimationFrame(run);
+  }
+  // The big word over the board, letter by letter. It floats away by itself.
+  const CHEERS = ['Solved!', 'All home!', 'Woohoo!', 'Nailed it!', 'Yesss!', 'Bravo!', 'Hooray!', 'Boom!', 'Ta-da!', 'Wow!'];
+  function cheer() {
+    const el = $('burst'), word = pickFresh(CHEERS);
+    el.innerHTML = [...word].map((ch, k) => `<span style="--k:${k}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
+    const r = board.getBoundingClientRect();
+    el.style.top = Math.round(r.top + r.height * 0.5) + 'px';   // over the middle of the board
+    el.hidden = true; void el.offsetWidth; el.hidden = false;
+    clearTimeout(ui.burstTimer); ui.burstTimer = setTimeout(() => { el.hidden = true; }, 1600);
+    $('winHero').style.color = areaHex((Math.random() * game.n) | 0);   // the card's opossum wears one of the board's colors
+  }
+  function won() {
+    runClock();
+    solvedCount++;
+    if (!game.rated) {
+      game.rated = true; tally[ratingStep(game.slips)]++;
+      streak = game.slips === 0 ? streak + 1 : 0;
+      if (game.stage > settings.best) { game.newBest = settings.best > 0; settings.best = game.stage; }
+    }
+    board.classList.add('won');
+    say('');
+    confetti();
+    cheer();
+    setTimeout(() => { if (game && game.solved) showWin(); }, 1300);   // after the big word, the light and the fireworks
+    feedback('win');
+    warmNext();
+  }
+  function goOn(up) {
+    $('win').hidden = true;
+    if (game && game.stage && settings.mode === 'levels') settings.stage = game.stage + up;
+    newPuzzle();
+  }
+  $('btnUndo').onclick = undo;
+  $('btnRedo').onclick = redo;
+  $('btnHint').onclick = () => hint(false);
+  $('btnRestart').onclick = restart;
+  $('btnNew').onclick = () => leaveThen(newPuzzle);
+  $('noteBtn').onclick = () => { const f = ui.noteAction; if (f) f(); };
+  $('winNext').onclick = () => goOn(1);
+  for (const k of [3, 5, 10]) $('skip' + k).onclick = () => goOn(k);
+  $('winClose').onclick = () => { $('win').hidden = true; say('Solved! Press New for the next one.'); };
+
+  // Settings panel. A change of level, size or difficulty takes effect as a new puzzle when the panel closes.
+  let before = null;
+  const playKey = () => settings.mode + '|' + settings.stage + '|' + settings.size + '|' + settings.level;
+  const chipRow = (id, options, isOn, pick, redraw) => {
+    const box = $(id);
+    box.textContent = '';
+    for (const [value, label, swatch] of options) {
+      const b = document.createElement('button');
+      b.className = 'chip' + (isOn(value) ? ' on' : '');
+      b.setAttribute('aria-pressed', isOn(value));
+      if (swatch) { const i = document.createElement('i'); i.style.background = swatch; b.appendChild(i); }
+      b.appendChild(document.createTextNode(label));
+      b.onclick = () => { pick(value); (redraw || drawSettings)(); save(); };
+      box.appendChild(b);
+    }
+  };
+  function drawSettings() {
+    const lv = settings.mode === 'levels';
+    chipRow('optMode', [['levels', 'Levels'], ['free', 'Free play']], (v) => settings.mode === v, (v) => { settings.mode = v; });
+    // level stepper: -10, -1, the number, +1, +10
+    const stageBox = $('optStage');
+    stageBox.textContent = '';
+    for (const step of [-10, -1, 0, 1, 10]) {
+      const b = document.createElement(step ? 'button' : 'span');
+      b.className = 'chip' + (step ? '' : ' label fun');
+      if (step) { b.textContent = (step > 0 ? '+' : '−') + Math.abs(step); b.setAttribute('aria-label', (step > 0 ? 'Up ' : 'Down ') + Math.abs(step) + (Math.abs(step) > 1 ? ' levels' : ' level')); b.onclick = () => { settings.mode = 'levels'; settings.stage = Math.max(1, settings.stage + step); drawSettings(); save(); }; }
+      else { const p = levelPlan(settings.stage); b.textContent = `Level ${settings.stage} · ${p.size}×${p.size} ${LEVELS[p.difficulty]}`; }
+      stageBox.appendChild(b);
+    }
+    $('rowStage').classList.toggle('dim', !lv); $('rowSize').classList.toggle('dim', lv); $('rowLevel').classList.toggle('dim', lv);
+    chipRow('optSize', [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((n) => [n, String(n)]), (v) => !lv && settings.size === v, (v) => { settings.size = v; settings.mode = 'free'; });
+    chipRow('optLevel', [[1, 'Easy'], [2, 'Medium'], [3, 'Hard']], (v) => !lv && settings.level === v, (v) => { settings.level = v; settings.mode = 'free'; });
+    chipRow('optTheme', Object.keys(THEMES).map((k) => [k, THEMES[k].label, THEMES[k].bar]), (v) => settings.theme === v, (v) => { settings.theme = v; applyTheme(); });
+    chipRow('optMarks', [['x', '✕  X'], ['dot', '●  Dot']], (v) => settings.marks === v, (v) => { settings.marks = v; if (game) repaintAll(); });
+    chipRow('optHelp', [[0, 'Off'], [1, '1 · Dead ends'], [2, '2 · + flash']], (v) => settings.help === v, (v) => setHelper(v, true));
+    const box = $('optToggles');
+    box.textContent = '';
+    for (const [key, label] of [['autoX', 'Auto-X'], ['timer', 'Timer'], ['sound', 'Sound'], ['buzz', 'Vibrate']]) {
+      const b = document.createElement('button');
+      b.className = 'tog';
+      b.setAttribute('role', 'switch');
+      b.setAttribute('aria-checked', settings[key]);
+      b.innerHTML = `<span>${label}</span><i></i>`;
+      b.onclick = () => {
+        settings[key] = !settings[key];
+        if (key === 'autoX' && game) { if (settings.autoX && !game.solved) { for (let i = 0; i < geo.N; i++) if (game.marks[i] === 2) placePossum(i); refresh(); } ui.fresh = freshMarks(); }   // catch up on opossums already placed
+        if (key === 'timer') showClock();
+        if (key === 'sound' && settings.sound) feedback('possum');
+        drawSettings(); save();
+      };
+      box.appendChild(b);
+    }
+    const won = tally.reduce((a, b) => a + b, 0);
+    $('shelf').innerHTML = won ? '<b>Trophy shelf:</b> ' + RATINGS.map((r, k) => (tally[k] ? `${r.title} ×${tally[k]}` : '')).filter(Boolean).join(' · ') : '<b>Trophy shelf:</b> empty so far. Solve one!';
+  }
+  // The main screen: what the game opens on, and where the Home button goes. The puzzle under way stays as it is
+  // underneath (its clock waits), so Continue just lifts the main screen off it.
+  const picked = { stage: 1, size: 8, level: 2 };   // what the two pickers on the main screen are set to
+  function refreshHome() {
+    const going = inProgress(), done = game.solved, where = game.stage ? 'Level ' + game.stage : 'Free play';
+    const kind = `${game.n} \u00d7 ${game.n}` + (LEVELS[game.level] ? ' ' + LEVELS[game.level] : '');
+    let found = 0;
+    for (let i = 0; i < geo.N; i++) if (game.marks[i] === 2) found++;
+    $('homeWhere').textContent = done ? `${where} solved` : going ? `${where} \u00b7 ${kind} \u00b7 ${found} of ${game.n} opossums found` : `${where} \u00b7 ${kind}`;
+    const label = going ? 'Continue' : done && game.stage && settings.mode === 'levels' ? 'Play level ' + (game.stage + 1) : 'Play';
+    $('homePlay').textContent = label; $('homePlay').setAttribute('aria-label', label);
+    const solved = solvedCount === 1 ? '1 puzzle solved' : solvedCount + ' puzzles solved';
+    $('homeBest').textContent = settings.best ? `Best: level ${settings.best} solved \u00b7 ${solved}` : solvedCount ? solved : '';
+  }
+  function drawPickers() {
+    const box = $('homeStage');
+    box.textContent = '';
+    for (const step of [-10, -1, 0, 1, 10]) {
+      const b = document.createElement(step ? 'button' : 'span');
+      b.className = 'chip' + (step ? '' : ' label fun');
+      if (step) { b.textContent = (step > 0 ? '+' : '\u2212') + Math.abs(step); b.setAttribute('aria-label', (step > 0 ? 'Up ' : 'Down ') + Math.abs(step) + (Math.abs(step) > 1 ? ' levels' : ' level')); b.onclick = () => { picked.stage = Math.max(1, picked.stage + step); drawPickers(); }; }
+      else { const pl = levelPlan(picked.stage); b.textContent = `Level ${picked.stage} \u00b7 ${pl.size}\u00d7${pl.size} ${LEVELS[pl.difficulty]}`; }
+      box.appendChild(b);
+    }
+    $('homeLevelGo').textContent = 'Start level ' + picked.stage;
+    chipRow('homeSize', [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((n) => [n, String(n)]), (v) => picked.size === v, (v) => { picked.size = v; }, drawPickers);
+    chipRow('homeDiff', [[1, 'Easy'], [2, 'Medium'], [3, 'Hard']], (v) => picked.level === v, (v) => { picked.level = v; }, drawPickers);
+    $('homeFreeGo').textContent = `Start a ${picked.size} \u00d7 ${picked.size} on ${LEVELS[picked.level]}`;
+  }
+  // Open one picker (or close it if it is open); the other one closes.
+  function togglePicker(which) {
+    for (const [btn, box] of [['homeLevels', 'homeLevelBox'], ['homeFree', 'homeFreeBox']]) {
+      const open = btn === which && $(box).hidden;
+      $(box).hidden = !open; $(btn).setAttribute('aria-expanded', open);
+    }
+    drawPickers();
+  }
+  function showHome() {
+    if (!game) return;
+    $('win').hidden = true; $('ask').hidden = true; pending = null;
+    clearHint(); say('');
+    picked.stage = settings.stage; picked.size = settings.size; picked.level = settings.level;
+    togglePicker(null);
+    refreshHome();
+    $('home').hidden = false;
+    $('home').scrollTop = 0;
+    runClock(); save();
+  }
+  // Into the game. The how-to card greets a first-time player here, after Play.
+  function enterGame() {
+    $('home').hidden = true;
+    if (!seenHow) $('how').hidden = false;
+    if (game && game.solved) showWin();
+    layout(); runClock();
+  }
+  // The big button: Continue the puzzle under way, or Play (after a solved one, that is the next one).
+  function play() {
+    if (game.solved) { $('home').hidden = true; if (!seenHow) $('how').hidden = false; goOn(1); return Promise.resolve(); }
+    enterGame();
+    return Promise.resolve();
+  }
+  $('btnMain').onclick = showHome;
+  $('winHome').onclick = showHome;
+  $('homePlay').onclick = play;
+  $('homeLevels').onclick = () => togglePicker('homeLevels');
+  $('homeFree').onclick = () => togglePicker('homeFree');
+  // Starting something else asks first when a puzzle is under way; "Keep playing" goes back into that puzzle.
+  $('homeLevelGo').onclick = () => leaveThen(() => { settings.mode = 'levels'; settings.stage = picked.stage; $('home').hidden = true; if (!seenHow) $('how').hidden = false; newPuzzle(); }, enterGame);
+  $('homeFreeGo').onclick = () => leaveThen(() => { settings.mode = 'free'; settings.size = picked.size; settings.level = picked.level; $('home').hidden = true; if (!seenHow) $('how').hidden = false; newPuzzle(); }, enterGame);
+  $('homeSettings').onclick = () => openSettings();
+  $('homeHow').onclick = () => { $('how').hidden = false; };
+
+  function openSettings() { before = { key: playKey(), mode: settings.mode, stage: settings.stage, size: settings.size, level: settings.level }; drawSettings(); $('settings').hidden = false; }
+  function closeSettings() {
+    $('settings').hidden = true;
+    if (!before || before.key === playKey()) return;
+    const was = before;
+    // a new kind of puzzle was picked: ask before dropping one that is under way; "Keep playing" puts the choices back
+    leaveThen(newPuzzle, () => { settings.mode = was.mode; settings.stage = was.stage; settings.size = was.size; settings.level = was.level; save(); });
+  }
+  $('btnGear').onclick = openSettings;
+  $('setDone').onclick = closeSettings;
+  $('setDone2').onclick = closeSettings;
+  $('settings').addEventListener('click', (e) => { if (e.target === $('settings')) closeSettings(); });
+  $('setHow').onclick = () => { $('how').hidden = false; };
+  $('howOk').onclick = () => { $('how').hidden = true; if (!seenHow) { seenHow = true; save(); } };
+
+  // Keyboard shortcuts for a desktop: H hint, Enter does the hint, Z undo, R restart, N new.
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
+    if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || !$('settings').hidden || !$('how').hidden || !$('ask').hidden || !$('home').hidden) return;
+    const k = e.key.toLowerCase();
+    if (k === 'h') hint(false);
+    else if (k === 'enter' && ui.noteAction && document.activeElement === document.body) ui.noteAction();
+    else if (k === 'z' || k === 'u') undo();
+    else if (k === 'r') restart();
+    else if (k === 'n') { if (game && game.solved) goOn(1); else leaveThen(newPuzzle); }
+  });
+
+  /* ---------- 10. Sound and buzz (both off until switched on) ---------- */
+  let audio = null;
+  function tone(freq, at, len, vol) {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+    o.type = 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + len + 0.03);
+  }
+  function feedback(kind) {
+    if (settings.buzz && navigator.vibrate) { try { navigator.vibrate(kind === 'win' ? [18, 50, 18, 50, 40] : kind === 'possum' ? 14 : 6); } catch (e) {} }
+    if (!settings.sound) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      if (kind === 'possum') { tone(520, 0, 0.11, 0.08); tone(780, 0.06, 0.14, 0.07); }
+      else if (kind === 'x') tone(330, 0, 0.05, 0.035);
+      else if (kind === 'clear') tone(240, 0, 0.07, 0.04);
+      else if (kind === 'hint') { tone(660, 0, 0.1, 0.05); tone(880, 0.09, 0.16, 0.05); }
+      else if (kind === 'win') [523, 659, 784, 1047, 1319].forEach((f, k) => tone(f, k * 0.09, 0.3, 0.08));
+    } catch (e) {}
+  }
+
+  /* ---------- 11. Test hook (the lead grades with this; rows and columns count from 0) ---------- */
+  const rowsOf = (flat, n) => Array.from({ length: n }, (_, r) => Array.from(flat.slice(r * n, r * n + n)));
+  const pairs = (cells, n) => cells.map((i) => [(i / n) | 0, i % n]);
+  const toPublic = (p) => ({ size: p.n, regions: rowsOf(p.reg, p.n), solution: p.sol.slice(), givens: pairs(p.givens || [], p.n) });
+  window.possumTest = {
+    // A new puzzle of this size at the free-play difficulty, without touching the screen. givens: opossums already placed (big boards only).
+    generate(size) {
+      const n = Math.min(MAX, Math.max(5, size | 0));
+      return Maker.fresh(n, settings.level).then(toPublic);
+    },
+    // Put this exact puzzle on screen as a fresh game. It may come from another generator, so the answer is worked out here.
+    load(p) {
+      const n = p.size, reg = p.regions.flat(), givens = (p.givens || []).map(([r, c]) => r * n + c);
+      let level = 0;
+      const sol = Core.bruteSolve(n, reg, null);
+      if (sol) { const r = Core.rate(Core.makeGeo(n, reg), 3, givens); if (r.solved) level = r.level; }
+      asking++; ui.note = ''; pending = null;
+      $('making').hidden = true; $('ask').hidden = true; $('home').hidden = true;
+      useGame(makeGame({ n, reg, sol, level, givens }, null));
+      say(''); refresh(); save();
+      return Promise.resolve();
+    },
+    getState() {
+      const step = game.solved ? ratingStep(game.slips) : -1;
+      return { size: game.n, regions: rowsOf(game.reg, game.n), cells: rowsOf(game.marks, game.n), solved: game.solved, givens: pairs(game.givens, game.n), mistakes: game.slips, hints: game.hints, level: game.stage, rating: step < 0 ? null : { step, title: RATINGS[step].title } };
+    },
+    // New-move flashes so far, and the line that is stuck right now ({ kind, id } or null).
+    nudges() { return ui.nudges || 0; },
+    helper() { return settings.help; },
+    // The family above the board: per color (area id) whether its opossum is home, and the count line.
+    family() { return { home: [...$('family').querySelectorAll('.pz')].map((g) => ({ area: +g.dataset.a, home: g.classList.contains('perched'), dead: g.classList.contains('dead'), color: g.style.color })), count: $('perchCount').textContent, shown: $('family').style.display !== 'none' }; },
+    stuck() { return ui.stuck ? { kind: ui.stuck.kind, id: ui.stuck.id } : null; },
+    // Exactly the same as the player tapping that square: two calls within 350 ms on one square are a double tap.
+    tap(row, col) { tapSquare(row * game.n + col); },
+    hint(opts) { return hint(!!(opts && opts.apply)); },
+    // What a level will be: { size, difficulty }.
+    levelPlan(n) { return levelPlan(n); },
+    // Same as jumping to that level and answering "Start new".
+    setLevel(n) { settings.mode = 'levels'; settings.stage = Math.max(1, n | 0); pending = null; $('home').hidden = true; return newPuzzle(); },
+    // The main screen: is it showing; show it (the Home button); press its big Play / Continue button.
+    isHome() { return !$('home').hidden; },
+    home() { showHome(); return Promise.resolve(); },
+    play() { return play(); },
+    // Dev only: a puzzle of this size and difficulty with that many givens.
+    _make(size, difficulty, nGiven) { let p = null; while (!(p && p.level === difficulty)) p = Core.tryMake(size, Math.random, difficulty, nGiven); return toPublic(p); },
+  };
+
+  /* ---------- 12. Start ---------- */
+  const hadGame = restore();
+  applyTheme();
+  if (hadGame) { if (game.solved) { board.classList.add('won'); $('perch').classList.add('party'); showWin(); } warmNext(); }
+  else {
+    // the very first board is made right away (a few thousandths of a second) so the page never opens empty
+    const s = spec();
+    let p = null, tries = 0;
+    while (!(p && p.level === s.difficulty)) p = Core.tryMake(s.size, Math.random, s.difficulty, s.size > 12 && ++tries > 12 ? 1 : 0);
+    useGame(makeGame(p, settings.mode === 'levels' ? settings.stage : null)); save();
+    warmNext();
+  }
+  showHome();
+})();
+</script>
+<script>if ('serviceWorker' in navigator) {
+  // a new version took over: if the game was opened in the last 15 seconds, show it now (once); later, next open
+  const openedAt = Date.now(), hadWorker = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadWorker || Date.now() - openedAt > 15000) return;
+    try { if (sessionStorage.getItem('pg-updated')) return; sessionStorage.setItem('pg-updated', '1'); } catch (e) { return; }
+    location.reload();
+  });
+addEventListener('load', () => {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // clear what retired games left on this phone
+  const gone = ["cube-fable"], saves = ["quiver-cube-fable-v1"];
+  navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => { if (gone.some((d) => r.scope.endsWith('/' + d + '/'))) r.unregister(); })).catch(() => {});
+  if (window.caches) caches.keys().then((ks) => ks.forEach((k) => { if (gone.some((d) => k.startsWith(d + '-'))) caches.delete(k); })).catch(() => {});
+  for (const k of saves) { try { localStorage.removeItem(k); } catch (e) {} }
+});
+}</script>
+</body>
+</html>
