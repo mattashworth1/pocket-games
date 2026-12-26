@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Install Headcount</title>
+<meta name="theme-color" content="#0f2a6b">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+*{box-sizing:border-box}
+html{height:100%;background:#0f2a6b}
+body{margin:0;min-height:100%;display:grid;place-items:center;padding:28px 20px calc(28px + env(safe-area-inset-bottom));font:600 17px/1.45 system-ui,sans-serif;color:#fff;background:radial-gradient(120% 70% at 50% 0,#2f6bff,#0f2a6b 75%)}
+main{width:100%;max-width:400px;display:grid;gap:16px;justify-items:center;text-align:center}
+img.icon{width:132px;height:132px;border-radius:30px;box-shadow:0 10px 30px #0006}
+h1{font:900 34px/1.1 system-ui,sans-serif;margin:4px 0 0}
+p{margin:0}
+button,a.btn{width:100%;min-height:72px;border:0;border-radius:22px;background:#ff5f45;color:#fff;font:900 24px/1.15 system-ui,sans-serif;box-shadow:0 7px 0 #c23320;cursor:pointer;display:grid;place-items:center;text-decoration:none;padding:12px 18px;-webkit-tap-highlight-color:transparent}
+button:active,a.btn:active{transform:translateY(4px);box-shadow:0 3px 0 #c23320}
+button[disabled]{background:#5673c4;box-shadow:0 7px 0 #38509a;color:#dfe8ff}
+.ready{animation:go 1.3s ease-in-out infinite}@keyframes go{50%{transform:scale(1.035)}}
+@media (prefers-reduced-motion:reduce){.ready{animation:none}}
+.bar{width:100%;height:10px;border-radius:9px;background:#ffffff2e;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#ffc531;border-radius:9px;transition:width .5s linear}
+.card{width:100%;background:#fff;color:#14204d;border-radius:20px;padding:16px 18px;text-align:left;font-size:16.5px}
+.card b{font-weight:900}.card ol{margin:8px 0 0;padding-left:22px}.card li{margin:5px 0}
+.dots{display:inline-block;width:26px;height:26px;border-radius:7px;background:#e2ebfc;vertical-align:-7px;text-align:center;font:900 19px/25px system-ui}
+a.play{color:#fff;font-weight:700;padding:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<img class="icon" src="../icon-512.png" alt="">
+<h1 id="h">Install Headcount</h1>
+<p id="say">One tap and it's on your phone.</p>
+<button id="go" disabled>Getting it ready</button>
+<div class="bar" id="bar"><i></i></div>
+<a class="btn" id="chrome" hidden href="intent://mattashworth1.github.io/pocket-games/headcount/install/#Intent;scheme=https;package=com.android.chrome;end">Open in Chrome to install</a>
+<div class="card" id="hand" hidden><b>Button not lighting up?</b><ol><li>Tap <span class="dots">&#8942;</span> at the top right of the screen.</li><li>Tap <b>Add to Home screen</b>.</li><li>Tap <b>Install</b>.</li></ol><p style="margin-top:10px">If this picture is already on your phone, it's installed. Tap it to play.</p></div>
+<div class="card" id="pc" hidden><b>Open this on your phone.</b><p style="margin-top:6px">Point its camera at this code.</p><div style="display:grid;place-items:center;margin-top:8px"><svg xmlns="http://www.w3.org/2000/svg" width="205" height="205" class="segno"><g transform="scale(5)"><path fill="#fff" d="M0 0h41v41h-41z"/><path class="qrline" stroke="#0f2a6b" d="M2 2.5h7m2 0h1m5 0h3m3 0h1m4 0h1m1 0h1m1 0h7m-37 1h1m5 0h1m4 0h1m1 0h1m1 0h1m1 0h1m2 0h9m1 0h1m5 0h1m-37 1h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h3m4 0h1m1 0h1m2 0h1m3 0h1m1 0h3m1 0h1m-37 1h1m1 0h3m1 0h1m1 0h1m2 0h5m1 0h1m4 0h2m1 0h4m1 0h1m1 0h3m1 0h1m-37 1h1m1 0h3m1 0h1m1 0h2m1 0h2m1 0h1m2 0h5m1 0h1m4 0h1m1 0h1m1 0h3m1 0h1m-37 1h1m5 0h1m1 0h1m1 0h1m2 0h1m3 0h1m3 0h1m4 0h2m2 0h1m5 0h1m-37 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-29 1h1m1 0h1m1 0h1m3 0h3m2 0h2m1 0h1m2 0h1m-28 1h1m1 0h5m9 0h1m4 0h1m1 0h1m1 0h2m1 0h1m1 0h5m-35 1h1m1 0h4m1 0h1m3 0h5m2 0h1m1 0h1m1 0h1m1 0h2m2 0h2m1 0h1m2 0h2m-35 1h3m1 0h3m1 0h1m1 0h1m2 0h6m1 0h1m3 0h3m1 0h1m1 0h2m1 0h3m-35 1h2m1 0h1m2 0h2m2 0h1m2 0h1m3 0h3m2 0h1m1 0h1m1 0h5m3 0h1m-34 1h11m1 0h1m1 0h1m1 0h2m1 0h1m1 0h3m2 0h2m1 0h5m-36 1h1m1 0h1m5 0h1m1 0h3m2 0h1m1 0h3m1 0h2m2 0h1m1 0h1m2 0h1m-28 1h1m1 0h1m1 0h3m2 0h1m1 0h2m1 0h1m1 0h1m1 0h1m4 0h7m2 0h1m-37 1h1m1 0h1m1 0h2m1 0h5m3 0h1m3 0h2m2 0h1m2 0h1m2 0h4m2 0h1m-36 1h3m3 0h2m1 0h2m4 0h1m2 0h5m1 0h4m1 0h2m1 0h1m1 0h1m1 0h1m-37 1h1m3 0h1m4 0h1m2 0h6m3 0h1m6 0h1m2 0h1m1 0h3m-36 1h2m1 0h1m1 0h4m4 0h2m2 0h2m1 0h6m1 0h2m1 0h4m1 0h2m-32 1h1m1 0h1m1 0h1m3 0h1m2 0h1m4 0h3m3 0h1m1 0h2m5 0h1m-36 1h3m1 0h5m1 0h3m3 0h1m4 0h5m1 0h3m1 0h3m-34 1h2m8 0h4m1 0h4m1 0h1m1 0h1m1 0h2m1 0h2m3 0h1m1 0h1m-35 1h1m2 0h4m2 0h1m3 0h4m2 0h2m2 0h1m1 0h4m1 0h3m1 0h2m-32 1h1m2 0h2m1 0h1m4 0h8m3 0h1m3 0h2m2 0h2m-31 1h1m1 0h1m3 0h1m2 0h2m2 0h1m1 0h1m1 0h5m1 0h2m1 0h1m1 0h3m-37 1h2m1 0h2m3 0h1m3 0h4m2 0h1m1 0h3m1 0h1m3 0h2m1 0h1m-32 1h1m1 0h3m1 0h2m2 0h1m2 0h1m1 0h2m2 0h1m4 0h1m1 0h5m4 0h2m-37 1h1m3 0h2m1 0h1m2 0h1m3 0h2m3 0h3m2 0h1m3 0h1m1 0h2m3 0h1m-36 1h1m2 0h2m1 0h1m1 0h2m1 0h5m1 0h1m1 0h1m4 0h3m1 0h8m-28 1h1m1 0h1m1 0h3m1 0h1m2 0h2m2 0h3m1 0h2m3 0h2m-34 1h7m2 0h2m1 0h5m1 0h1m1 0h1m1 0h1m3 0h1m1 0h1m1 0h1m1 0h1m1 0h3m-37 1h1m5 0h1m1 0h1m6 0h2m7 0h1m3 0h1m3 0h2m1 0h2m-37 1h1m1 0h3m1 0h1m1 0h2m1 0h2m1 0h1m3 0h5m1 0h2m1 0h6m1 0h2m-36 1h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h4m7 0h2m1 0h1m1 0h2m1 0h2m1 0h1m-36 1h1m1 0h3m1 0h1m1 0h1m1 0h2m1 0h1m6 0h1m1 0h1m6 0h1m6 0h1m-37 1h1m5 0h1m2 0h1m4 0h1m1 0h1m1 0h1m2 0h1m1 0h1m3 0h4m1 0h1m3 0h1m-37 1h7m1 0h6m3 0h2m3 0h2m1 0h1m1 0h1m2 0h1m1 0h5"/></g></svg>
+</div></div>
+<a class="play" id="play" href="../">Play it here instead</a>
+</main>
+<script>
+const $ = (s) => document.getElementById(s), ua = navigator.userAgent, phone = /Android|iPhone|iPad/i.test(ua), start = Date.now();
+let ask = null, done = false;
+const inApp = document.referrer.startsWith('android-app://') || /; wv\)/.test(ua);
+if (matchMedia('(display-mode: standalone)').matches) location.replace('../');
+function ready() { $('go').hidden = $('go').disabled = false; $('go').textContent = 'Install'; $('go').className = 'ready'; $('bar').hidden = $('hand').hidden = $('chrome').hidden = true; $('say').textContent = "One tap and it's on your phone."; }
+function finished() { done = true; for (const k of ['go', 'bar', 'hand', 'chrome', 'pc', 'play']) $(k).hidden = true; $('h').textContent = "It's installed!"; $('say').textContent = 'Look for this picture on your home screen or with your other apps. It can take a few seconds to show up.'; }
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ask = e; ready(); });
+addEventListener('appinstalled', finished);
+$('go').addEventListener('click', async () => {
+  if (!ask) return;
+  const e = ask; ask = null; e.prompt();
+  const r = await e.userChoice;
+  if (r.outcome === 'accepted') finished();
+  else { $('go').disabled = true; $('go').className = ''; $('go').textContent = 'Not installed yet'; $('say').textContent = 'You closed the box. Use the steps below, or open this page again.'; $('hand').hidden = false; }
+});
+// Chrome only offers this after about 30 seconds here and one tap anywhere. Show that wait honestly, with the other ways in.
+const tick = setInterval(() => {
+  if (ask || done) return clearInterval(tick);
+  const s = (Date.now() - start) / 1000;
+  $('bar').firstElementChild.style.width = Math.min(100, s / 32 * 100) + '%';
+  if (s > 2 && phone) { $('say').textContent = s < 32 ? 'The first time, Chrome takes up to 30 seconds. Tap anywhere once while you wait.' : 'Chrome is not offering the button here.'; }
+  if (phone && s > 32) $('chrome').hidden = false;
+  if (phone && inApp && s > 2) { $('chrome').hidden = false; $('go').hidden = $('bar').hidden = true; $('say').textContent = 'You opened this from an email. Tap below, then tap Install.'; }
+  if (phone && s > 5) $('hand').hidden = false;
+  if (s > 32) { $('bar').hidden = true; $('go').hidden = !$('chrome').hidden || $('go').hidden; }
+}, 500);
+if (!phone) { $('pc').hidden = false; }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
+</script>
+</body>
+</html>
